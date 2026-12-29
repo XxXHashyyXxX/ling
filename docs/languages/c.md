@@ -1,5 +1,7 @@
 # Guide: C
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 The grammar of C is small. Four things make it difficult: the preprocessor, declarations that are written inside out, names that change meaning if they are types, and precise rules for integers.
 
 ## Settings

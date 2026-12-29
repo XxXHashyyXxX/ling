@@ -1,0 +1,26 @@
+language Grammar
+use "../base.ling"
+behavior { overflow: saturate }
+names { overloads: by_count }
+rule Listed<T> = items:T,*                         => ListLit(items)
+extend rule Expr {
+  Match  = soft "match" value:Expr "{" arms:Arm* "}" => Match(value, arms, exhaustive: false)
+  Angle  = "<" inner:Listed<Expr> ">"              => inner
+  Hex    = value:Hex                               => IntLit(value)
+  Regex  = value:Raw                               => TextLit(value)
+}
+token Hex = "0x" ("0".."9" | "a".."f")+            as int
+token Raw = "r'" (any except "'")* "'"
+rule Arm = value:Expr "=>" body:Expr ";"           => Arm(ValuePattern(value), body)
+extend rule Stmt { prefer Tell = "tell" value:Expr ";" => Print(value) }
+test "words that are only sometimes keywords" {
+  run `let match = 3; print match; print match match { 1 => "a"; 3 => "c"; };` prints "3\nc"
+}
+test "rules with parameters" { run `print <1, 2, 3>;` prints "[1, 2, 3]" }
+test "tokens" { run `print 0xff; print r'a\b';` prints "255\nr'a\\b'" }
+test "saturate" { run `print 9223372036854775807 + 1; print 0 - 9223372036854775807 - 5;` prints "9223372036854775807\n-9223372036854775808" }
+test "overloads" { run `fn f(a) { return a; } fn f(a, b) { return a + b; } print f(1); print f(1, 2);` prints "1\n3" }
+test "several mistakes" {
+  reject `let = 1; print 2; print ); print 3;` at 1:5
+  reject `let = 1; print 2; print ); print 3;` at 1:25
+}

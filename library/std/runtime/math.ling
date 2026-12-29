@@ -1,0 +1,14 @@
+// Numbers: functions of the C library. A language gets this with `include std.runtime.math`.
+language Std
+
+library {
+  extern fn sqrt(x: f64) -> f64
+  extern fn sin(x: f64) -> f64
+  extern fn cos(x: f64) -> f64
+  extern fn tan(x: f64) -> f64
+  extern fn exp(x: f64) -> f64
+  extern fn log(x: f64) -> f64
+  extern fn floor(x: f64) -> f64
+  extern fn ceil(x: f64) -> f64
+  extern fn round(x: f64) -> f64
+}

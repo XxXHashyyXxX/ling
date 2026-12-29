@@ -1,0 +1,35 @@
+language Conf
+
+layout {
+  style: lines
+}
+skip space
+skip "#" until newline
+
+rule File    = sections:Section*                              => Print(TextLit("\{" + json(sections) + "\}"))
+rule Section = "[" name:Name "]" end entries:Entry*
+rule Entry   = key:Name "=" value:Value end
+rule Value {
+  Number = value:Integer
+  Text   = value:String
+  Yes    = "yes"
+  No     = "no"
+}
+
+fn json(sections: list<Node>) -> text =
+  sections.map(s => "\"{s.name}\": \{" + s.entries.map(e => "\"{e.key}\": {show(e.value)}").join(", ") + "\}").join(", ")
+
+fn show(v: Node) -> text = match v {
+  Value.Number => "{v.value}"
+  Value.Text   => "\"{v.value}\""
+  Value.Yes    => "true"
+  Value.No     => "false"
+}
+
+check no_duplicates(s: Section) {
+  for (a, b) in s.entries.sort_by(e => e.key.text).pairs() {
+    if a.key == b.key { fail "`{b.key}` is set twice" at b.key note "first here" at a.key }
+  }
+}
+
+test files "*.conf"

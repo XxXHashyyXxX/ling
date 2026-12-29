@@ -189,8 +189,10 @@ name = "ling"
 version = "0.1.0"
 dependencies = [
  "ariadne",
+ "cc",
  "clap",
  "inkwell",
+ "unicode-ident",
  "unicode-normalization",
 ]
 

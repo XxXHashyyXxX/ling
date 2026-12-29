@@ -1,0 +1,10 @@
+let person = { "name": "Ada", "langs": ["Tiny", "Pico"] };
+person["age"] = 36;
+
+for key in person {
+  print key;
+  print person[key];
+}
+
+let twice = fn(f, x) { return f(f(x)); };
+print twice(fn(n) { return n * n; }, 3);

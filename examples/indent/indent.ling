@@ -1,0 +1,84 @@
+// A language in which indentation shows what belongs together.
+language Indent
+
+layout { style: indent }
+
+rule Program = Stmt*
+
+rule Stmt {
+  Fn     = "def" name:Name "(" params:Param,* ")" ":" body:Block   => Function(name, params, body)
+  If     = "if" cond:Expr ":" then:Block otherwise:Else?           => If(cond, then, otherwise)
+  While  = "while" cond:Expr ":" body:Block                        => While(cond, body)
+  For    = "for" name:Name "in" source:Expr ":" body:Block         => ForEach(name, source, body)
+  Return = "return" value:Expr? end                                => Return(value)
+  Print  = "print" value:Expr end                                  => Print(value)
+  Set    = target:Expr "=" value:Expr end                          => Assign(target, value)
+  Do     = value:Expr end
+}
+
+rule Else {
+  Elif = "elif" cond:Expr ":" then:Block otherwise:Else?           => If(cond, then, otherwise)
+  Else = "else" ":" body:Block                                     => body
+}
+
+rule Block = body:indented(Stmt)                                  => Block(body)
+rule Param = name:Name                                             => Param(name)
+
+rule Expr {
+  Int   = value:Integer                                            => IntLit(value)
+  Text  = value:String                                             => TextLit(value)
+  True  = "True"                                                   => BoolLit(true)
+  False = "False"                                                  => BoolLit(false)
+  Var   = name:Name                                                => Var(name)
+  List  = "[" items:Expr,* "]"                                     => ListLit(items)
+  Index = object:Expr "[" index:Expr "]"                           => Index(object, index)
+  Call  = callee:Expr "(" args:Expr,* ")"                          => Call(callee, args)
+  Group = "(" inner:Expr ")"                                       => inner
+
+  operators {
+    left   "or"
+    left   "and"
+    prefix "not"
+    none   "==", "!=", "<", "<=", ">", ">="
+    left   "+", "-"
+    left   "*", "/", "%"
+    prefix "-"
+  }
+}
+
+// `x = 1` makes a new variable if there is no `x` yet
+names {
+  assignment: declare
+  scope: function
+}
+
+library {
+  fn len(xs: list<T>) -> Int     = Length(xs)
+  fn append(xs: list<T>, x: T)   = Append(xs, x)
+}
+
+test "blocks" {
+  run """
+    def sign(n):
+        if n < 0:
+            return "negative"
+        elif n == 0:
+            return "zero"
+        else:
+            return "positive"
+
+    for n in [-1, 0, 1]:
+        print sign(n)
+  """ prints """
+    negative
+    zero
+    positive
+  """
+}
+
+test "a block is needed" {
+  reject """
+    if True:
+    print 1
+  """ at 2:1
+}

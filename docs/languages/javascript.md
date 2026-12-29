@@ -1,5 +1,7 @@
 # Guide: JavaScript
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 JavaScript is small at its core, with many special cases around it. The parser needs optional semicolons and two readings of `/`. The rest is a dynamic language with prototypes.
 
 ## Settings

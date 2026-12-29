@@ -1,0 +1,8 @@
+language Pico {
+  files: "*.pico"
+  version: "0.1.0"
+}
+
+use "syntax.ling"
+use "semantics.ling"
+use "extras.ling"

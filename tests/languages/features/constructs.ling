@@ -1,0 +1,104 @@
+language Constructs
+use "../base.ling"
+extend rule Expr {
+  Nil     = "nil"                            => Nil()
+  Elvis   = value:Expr "?:" fallback:Expr    => Elvis(value, fallback)
+  Between = value:Expr "between" low:Expr "and" high:Expr => Between(value, low, high)
+  Comp = "[" item:Expr "for" name:Name "in" source:Expr ("if" cond:Expr)? "]"
+       => Comprehension(item, name, source, cond)
+  Show = "show" "(" value:Expr ")"           => Show(value)
+}
+extend rule Stmt { Times = "times" count:Expr body:Block => Times(count, body) }
+construct Elvis(value: Node, fallback: Node) {
+  type {
+    let inner = match infer(value) {
+      OptionType(inner) => inner
+      other => fail "`?:` needs a value that can be empty, but this is {other}" at value
+    }
+    check(fallback, inner)
+    inner
+  }
+  lower {
+    let v = once(value)
+    If(IsNil(v), fallback, Unwrap(v))
+  }
+}
+construct Comprehension(item: Node, name: Name, source: Node, cond: Node?) {
+  scope {
+    visit source                 // `name` is not visible here
+    inside {
+      declare name
+      visit cond
+      visit item
+    }
+  }
+  type {
+    let element = element_type(source)
+    set_type(name, element)
+    if cond is some(c) { check(c, bool) }
+    ListType(infer(item))
+  }
+  lower {
+    let out  = fresh("out")
+    let add  = Append(Var(out), item)
+    let body = match cond {
+      none    => add
+      some(c) => If(c, add)
+    }
+    Block([
+      Let(out, ListLit([])),
+      ForEach(name, source, body),
+      Var(out),
+    ])
+  }
+}
+construct Between(value: Node, low: Node, high: Node) {
+  type {
+    let t = infer(value)
+    require(ordered(t), "`between` compares values, but {t} has no order", at: value)
+    check(low, t)
+    check(high, t)
+    bool
+  }
+  lower {
+    let v = once(value)
+    And(Ge(v, low), Le(v, high))
+  }
+}
+construct Show(value: Node) {
+  type { infer(value); TypeName("Text") }
+  lower {
+    match type_of(value) {
+      TypeName("Bool") => If(value, TextLit("yes"), TextLit("no"))
+      ListType(_)      => Call(Var("join"), [value, TextLit(", ")])
+      _                => Interpolate([value])
+    }
+  }
+}
+construct Times(count: Node, body: Node) {
+  type { check(count, i64); unit }
+  lower {
+    match constant(count) {
+      some(n) if n <= 8 => Seq([body.copy() for _ in 0..n])
+      _ => ForEach(fresh("i"), Range(IntLit(0), count), body)
+    }
+  }
+}
+test "elvis" {
+  run `print to_int("12") ?: 5; print to_int("x") ?: 5;` prints "12\n5"
+  reject `print 1 ?: 2;` with "`?:` needs a value that can be empty, but this is Int"
+  reject `print to_int("1") ?: "a";` with "expected Int"
+}
+test "a part is used once" {
+  run `fn f() { print "f"; return 3; } print f() between 1 and 5;` prints "f\ntrue"
+  reject `print [1] between [1] and [2];` with "has no order"
+}
+test "comprehensions" {
+  run `let xs = [1, 2, 3, 4]; print [x * x for x in xs if x > 2]; print [[y, y] for y in ["a"]];` prints "[9, 16]\n[[\"a\", \"a\"]]"
+}
+test "comprehension scope" {
+  run `let x = "outer"; print [x + 1 for x in [1, 2]]; print x;` prints "[2, 3]\nouter"
+  reject `print [x for y in x];` with "there is no `x` here"
+}
+test "code by type" { run `print show(true) + show(3) + show(["a", "b"]);` prints "yes3a, b" }
+test "unrolling" { run `let n = 0; times 3 { n = n + 1; } times n { print n; }` prints "3\n3\n3" }

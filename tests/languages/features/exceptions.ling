@@ -1,0 +1,24 @@
+language Exceptions
+use "../base.ling"
+behavior { errors: exceptions }
+extend rule Stmt {
+  Try   = "try" body:Block handlers:Handler* ("finally" last:Block)?  => Try(body, handlers, finally: last)
+  Throw = "throw" value:Expr ";"                              => Throw(value)
+}
+rule Handler = "catch" name:Name body:Block                   => Catch(body, name: name)
+test "exceptions" {
+  run `
+    fn check(n) { if n > 2 { throw "too big"; } return n; }
+    fn all(xs) { for x in xs { try { print check(x); } catch e { print e; } finally { print "-"; } } }
+    all([1, 5]);
+    try { try { check(9); } finally { print "f"; } } catch e { print "outer " + e; }
+  ` prints """
+    1
+    -
+    too big
+    -
+    f
+    outer too big
+  """
+  run `fn f(n) { if n > 2 { throw "too big"; } return n; } print f(1); f(7);` stops with "too big"
+}

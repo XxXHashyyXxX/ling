@@ -243,6 +243,7 @@ modules {
 }
 
 library {
+  include std.runtime.text                  // parse_int, split, upper, …
   prelude "lib/prelude.pico"
   module "math" = "lib/math.pico"
 
@@ -298,7 +299,7 @@ Generic functions are compiled separately for each type they are used with, so `
 
 ```rust
 fn parse_age(text: Text) -> Result<Int, Text> {
-  let n = to_int(text)?;
+  let n = parse_int(text)?;
   if n < 0 { return Err("an age cannot be negative"); }
   Ok(n)
 }
@@ -385,10 +386,9 @@ optimize lists {
 `stage: early` applies the rules while the calls are still visible. The condition is needed because joining two `map`s changes the order in which `f` and `g` run, which matters if they print something.
 
 ```console
-$ ling test --rules
-ok   lists line 4   1000 random cases
-ok   lists line 5   1000 random cases
-ok   lists line 6   1000 random cases
+$ ling trace tour.pico
+tour.pico:17:12  lists rule 1  map(map([1, 2, 3], double), |x| x + 1)  =>  map([1, 2, 3], |x| (|x| x + 1)(double(x)))
+tour.pico:19:9   lists rule 3  length(map(xs, double))                 =>  length(xs)
 ```
 
 ## Part 10: Tests
@@ -421,15 +421,13 @@ test "maps are joined" {
 test files "tests/*.pico"
 ```
 
-Then find what you did not think of:
+For each program, put the expected output next to it, in `shapes.out`, or let Ling write it:
 
 ```console
-$ ling test --coverage
-not used by any test:
-  Stmt.Break       syntax.ling:44
-  Pattern.Text     syntax.ling:95
-$ ling test --fuzz 60s
+$ ling test --update
 ```
+
+The finished language is in [`examples/pico`](../../examples/pico).
 
 ## Where to go from here
 

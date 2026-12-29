@@ -1,0 +1,12 @@
+language Comments
+use "../base.ling"
+skip space
+skip newline
+skip "--" until newline
+skip nested "{-" "-}"
+test "comments" {
+  run """
+    print 1; -- one
+    {- a {- b -} c -} print 2;
+  """ prints "1\n2"
+}

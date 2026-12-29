@@ -1,0 +1,74 @@
+language Optimizing
+use "../base.ling"
+extend rule Expr { Lambda = "|" params:Param,* "|" body:Expr => Lambda(params, body) }
+optimize lists {
+  `reverse(reverse($xs))`       => `$xs`
+  `map(map($xs, $f), $g)`       => `map($xs, |x| $g($f(x)))`  when pure(f) and pure(g)
+  `length(map($xs, $f))`        => `length($xs)`       when pure(f)
+  `filter($xs, |$x| true)`      => `$xs`
+}
+optimize output {
+  `print $a; print $b;`                    => `print $a + "\n" + $b;`   when is_text(a) and is_text(b)
+  `if $c { return true; } return false;`   => `return $c;`
+}
+fn is_text(x: Node) -> bool = type_of(x) == TypeName("Text")
+optimize bits {
+  Eq(Rem(x, IntLit(n)), IntLit(0)) => Eq(BitAnd(x, IntLit(n - 1)), IntLit(0))   when is_power_of_two(n)
+  Add(Mul(a, b), Mul(a, c))        => Mul(a, Add(b, c))    when type_of(a).is_integer()
+}
+pass hoist_length(loop: While) {
+  let calls = loop.cond.find(`length($xs)`)
+  if calls.is_empty() { return loop }
+  let list = calls[0].xs
+  if loop.body.changes(list) { return loop }
+  let n = fresh("length")
+  return Block([
+    Let(n, calls[0]),
+    loop.with(cond: loop.cond.replace(calls[0], Var(n))),
+  ])
+}
+pass dead_assignments(f: Function) {
+  stage: late
+  let live = live_variables(f)
+  return f.rewrite(node => match node {
+    Assign(Var(x), value) if not live.after(node).contains(x) =>
+      if pure(value) { Nothing() } else { value }
+    _ => node
+  })
+}
+test "rules" {
+  optimize `map(map(a, f), g)` into `map(a, |x| g(f(x)))`
+  optimize `reverse(reverse(reverse(a)))` into `reverse(a)`
+  optimize `filter(a, |x| true)` into `a`
+}
+test "results stay the same" {
+  run `
+    fn loud(x) { print x; return x + 1; }
+    print length(map([1, 2], loud));
+    fn small(x) { if x < 3 { return true; } return false; }
+    print small(2); print small(4);
+    print 12 % 4 == 0; print 13 % 4 == 0;
+    print "a"; print "b";
+    fn f(n) { let x = n; x = 5; x = loud(1); return 2 * n + 2 * n; }
+    print f(4);
+    let xs = [1, 2, 3]; let i = 0;
+    while i < length(xs) { i = i + 1; }
+    print i;
+    while length(xs) < 5 { append(xs, 0); }
+    print xs;
+  ` prints """
+    1
+    2
+    2
+    true
+    false
+    true
+    false
+    a
+    b
+    1
+    16
+    3
+    [1, 2, 3, 0, 0]
+  """
+}

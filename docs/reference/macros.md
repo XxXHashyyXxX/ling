@@ -1,5 +1,7 @@
 # Macros and compile-time code reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 This page is about languages whose *programs* can generate code: macros, preprocessors, templates and constant evaluation. If you only want shorthand syntax in your own language, a [quote](meanings.md#3-write-it-in-your-own-language) is enough.
 
 | Feature | Known from | Section |

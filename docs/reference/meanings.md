@@ -1,5 +1,7 @@
 # Meanings reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 The part after `=>` says what a piece of syntax means. There are four ways to write it, from simplest to most powerful:
 
 1. [Leave it out](#1-leave-it-out), when a case only wraps another.

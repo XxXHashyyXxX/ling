@@ -1,0 +1,11 @@
+pub fn map<A, B>(xs: [A], f: fn(A) -> B) -> [B] {
+  let mut out = [];
+  for x in xs { push(out, f(x)); }
+  out
+}
+
+pub fn filter<A>(xs: [A], keep: fn(A) -> Bool) -> [A] {
+  let mut out = [];
+  for x in xs { if keep(x) { push(out, x); } }
+  out
+}

@@ -1,0 +1,36 @@
+language Testing
+use "../base.ling"
+extend rule Expr { Lambda = "|" params:Param,* "|" body:Expr => Lambda(params, body)  Get = object:Expr "." name:Name => Get(object, name) }
+test "precedence" {
+  parse `1 + 2 * 3`   like `1 + (2 * 3)`
+  parse `1 - 2 - 3`   like `(1 - 2) - 3`
+  parse `-a.b`        like `-(a.b)`
+  parse `let x = 1;` as Stmt.Let
+}
+test "bounds are checked" { run `let xs = [1, 2]; print xs[5];` stops with "index 5 is outside" }
+test "exit status" { run `print 1 / 0;` exits 101 }
+test "input" { run `print 1;` with input "x" prints "1" }
+test "missing bracket" {
+  reject """
+    print (1 + 2;
+  """ with "expected `)`"
+  reject `let a = 1; print b;` at 1:18
+}
+test "inference" {
+  type `[1, 2, 3]`     is [Int]
+  type `|x| x + 1`     is (Int) -> Int
+}
+fn double(n: int) -> int = n * 2
+test "helpers" {
+  expect is_power_of_two(64)
+  expect not is_power_of_two(12)
+  expect double(4) == 8
+}
+test "arithmetic" for (source, answer) in [
+  ("7 / 2",  "3"),
+  ("7 % 2",  "1"),
+  ("-7 / 2", "-3"),
+] {
+  run "print {source};" prints answer
+}
+test "overflow" { run `print 9223372036854775807 + 1;` stops with "too large" }

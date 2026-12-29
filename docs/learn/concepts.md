@@ -1,5 +1,7 @@
 # How Ling works
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Ten minutes of reading that make everything else easier.
 
 ## The idea

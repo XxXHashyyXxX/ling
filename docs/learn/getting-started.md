@@ -1,7 +1,5 @@
 # Getting started
 
-> **Ling is at the design stage.** The commands on this page describe how it is meant to work. There is nothing to install yet; see [project status](../../README.md#project-status).
-
 ## Install
 
 You need Rust and LLVM 23.
@@ -19,9 +17,9 @@ $ ling --version
 | macOS | `brew install llvm` |
 | Windows, others | a build from the LLVM releases page |
 
-If the build cannot find LLVM, set `LLVM_SYS_231_PREFIX` to the folder that LLVM is in.
+If the build cannot find LLVM, set `LLVM_SYS_231_PREFIX` to the folder that LLVM is in. The build also needs a C compiler, for the small runtime library that programs are linked with. So far this has been tried on Linux only.
 
-People who only *use* a language made with Ling need none of this. They get a single program.
+People who only *use* a language made with Ling need neither Rust nor LLVM. They get a single program. To make executables with it they need a linker, which comes with any C compiler; to `run` programs they do not.
 
 ## Make a language in five minutes
 

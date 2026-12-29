@@ -1,0 +1,31 @@
+import { largest } from "math";
+fn double(n: Int) -> Int { n * 2 }
+fn flaky(n: [Int]) -> Result<Int, Text> {
+  push(n, 1);
+  if length(n) < 3 { return Err("too early"); }
+  Ok(length(n))
+}
+fn half(n: Int) -> Result<Int, Text> { if n % 2 == 1 { return Err("odd"); } Ok(n / 2) }
+fn quarter(n: Int) -> Result<Int, Text> { let h = half(n)?; half(h) }
+fn parse_age(text: Text) -> Result<Int, Text> {
+  let n = parse_int(text)?;
+  if n < 0 { return Err("an age cannot be negative"); }
+  Ok(n)
+}
+fn main() {
+  for t in ["36", "-1", "old"] { print(parse_age(t)); }
+  let xs = map(map([1, 2, 3], double), |x| x + 1);
+  print(xs);
+  print(length(map(xs, double)));
+  print(filter(xs, |x| x > 3));
+  print(largest([1.0, 5.5, 2.0]));
+  let log = [];
+  print(retry 5 { flaky(log) });
+  print(quarter(6)); print(quarter(12));
+  let mut total = 0;
+  for i in 0..10 { if i == 5 { break; } total += i; }
+  print(total);
+  let add = |a: Int| |b: Int| a + b;
+  print(add(3)(4));
+  print(xs[7]);
+}

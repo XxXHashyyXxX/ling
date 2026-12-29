@@ -1,5 +1,7 @@
 # Testing reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Tests go in the same files as the language, or in files of their own. Run them with `ling test`.
 
 ```ling
@@ -37,7 +39,7 @@ Programs in tests are [quotes](meanings.md#3-write-it-in-your-own-language) in y
 | `` parse `…` as Stmt.Let `` | it is read as this case |
 | `` type `…` is Int `` | the expression has this type |
 | `` optimize `…` into `…` `` | the optimizer turns one into the other |
-| `` format `…` into `…` `` | the formatter gives this |
+| `` format `…` into `…` `` | *(planned)* the formatter gives this |
 | `expect condition` | the helper expression is true |
 
 ## Examples
@@ -151,6 +153,8 @@ test files "tests/*.tiny"
 `ling test --update` writes the current results to the `.out` and `.err` files. Look at the difference before you commit it.
 
 ## Finding problems you did not think of
+
+*These commands are planned; they do not work yet.*
 
 | Command | Does |
 |---|---|

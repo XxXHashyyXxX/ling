@@ -1,0 +1,84 @@
+// A language in which a variable can hold a value of any type.
+language Dynamic
+
+types {
+  mode: dynamic
+}
+behavior {
+  truthiness: python
+  errors: exceptions
+}
+
+rule Program = Stmt*
+
+rule Stmt {
+  Let    = "let" name:Name "=" value:Expr ";"                    => Let(name, value)
+  Set    = target:Expr "=" value:Expr ";"                        => Assign(target, value)
+  Print  = "print" value:Expr ";"                                => Print(value)
+  If     = "if" cond:Expr then:Block ("else" otherwise:(Block | Stmt.If))?
+         => If(cond, then, otherwise)
+  While  = "while" cond:Expr body:Block                          => While(cond, body)
+  For    = "for" name:Name "in" source:Expr body:Block           => ForEach(name, source, body)
+  Fn     = "fn" name:Name "(" params:Param,* ")" body:Block      => Function(name, params, body)
+  Return = "return" value:Expr? ";"                              => Return(value)
+  Throw  = "throw" value:Expr ";"                                => Throw(value)
+  Try    = "try" body:Block "catch" name:Name handler:Block      => Try(body, [Catch(handler, name: name)])
+  Do     = value:Expr ";"
+}
+
+rule Block = "{" body:Stmt* "}"                                  => Block(body)
+rule Param = name:Name                                           => Param(name)
+rule Pair  = key:Expr ":" value:Expr                             => Entry(key, value)
+
+rule Expr {
+  Int    = value:Integer                                         => IntLit(value)
+  Float  = value:Decimal                                         => FloatLit(value)
+  Text   = value:String                                          => TextLit(value)
+  True   = "true"                                                => BoolLit(true)
+  False  = "false"                                               => BoolLit(false)
+  Nil    = "nil"                                                 => Nil()
+  Var    = name:Name                                             => Var(name)
+  List   = "[" items:Expr,* "]"                                  => ListLit(items)
+  Map    = "{" entries:Pair,* "}"                                => MapLit(entries)
+  Fn     = "fn" "(" params:Param,* ")" body:Block                => Lambda(params, body)
+  Index  = object:Expr "[" index:Expr "]"                        => Index(object, index)
+  Call   = callee:Expr "(" args:Expr,* ")"                       => Call(callee, args)
+  Group  = "(" inner:Expr ")"                                    => inner
+
+  operators {
+    left   "or"
+    left   "and"
+    prefix "not"
+    left   "==", "!=", "<", "<=", ">", ">="
+    left   "+", "-"
+    left   "*", "/", "%"
+    prefix "-"
+  }
+}
+
+library {
+  fn length(x: any) -> i64   = Length(x)
+  fn push(xs: any, x: any)   = Append(xs, x)
+  fn text(x: any) -> text    = Cast(x, text)
+}
+
+test "values of any type" {
+  run `let x = 1; x = "one"; print x; x = [1, "two", 3.5, nil]; print x;` prints """
+    one
+    [1, "two", 3.5, nothing]
+  """
+}
+
+test "exceptions" {
+  run `
+    fn half(n) { if n % 2 != 0 { throw "odd: " + text(n); } return n / 2; }
+    try { print half(8); print half(7); } catch e { print e; }
+  ` prints """
+    4
+    odd: 7
+  """
+}
+
+test "mistakes stop the program" {
+  run `print 1 - "a";` stops with "cannot"
+}

@@ -1,0 +1,26 @@
+// Lists. A language gets this with `include std.runtime.collections`.
+language Std
+
+library {
+  fn reverse(xs: list<T>) -> list<T> = Intrinsic("ling.list_reverse", [xs], type_of(xs))
+  fn sort(xs: list<T>) -> list<T> = Intrinsic("ling.list_sort", [xs], type_of(xs))
+  fn contains(xs: list<T>, x: T) -> bool = Contains(xs, x)
+  fn map(xs: list<A>, f: (A) -> B) -> list<B> = std_map(xs, f)
+  fn filter(xs: list<A>, keep: (A) -> bool) -> list<A> = std_filter(xs, keep)
+  fn fold(xs: list<A>, start: B, f: (B, A) -> B) -> B = std_fold(xs, start, f)
+}
+fn std_map(xs: Node, f: Node) -> Node {
+  let out = fresh("out")
+  let x = fresh("x")
+  Block([Let(out, ListLit([])), ForEach(x, xs, Append(Var(out), Call(f, [Var(x)])))], Var(out))
+}
+fn std_filter(xs: Node, keep: Node) -> Node {
+  let out = fresh("out")
+  let x = fresh("x")
+  Block([Let(out, ListLit([])), ForEach(x, xs, If(Call(keep, [Var(x)]), Append(Var(out), Var(x))))], Var(out))
+}
+fn std_fold(xs: Node, start: Node, f: Node) -> Node {
+  let out = fresh("out")
+  let x = fresh("x")
+  Block([Let(out, start), ForEach(x, xs, Assign(Var(out), Call(f, [Var(out), Var(x)])))], Var(out))
+}

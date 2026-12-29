@@ -1,5 +1,7 @@
 # Optimizations reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 You get the usual optimizations without writing anything. This page is about the ones only you can know, because they depend on what your language *means*.
 
 **Contents:** [What you get for free](#what-you-get-for-free) · [Rewrite rules](#rewrite-rules) · [Conditions](#conditions) · [Core patterns](#patterns-on-core-nodes) · [How rules are applied](#how-rules-are-applied) · [Is my rule correct?](#is-my-rule-correct) · [Search](#searching-for-the-best-version) · [Passes](#passes) · [Program-wide passes](#passes-over-the-whole-program) · [Seeing the effect](#seeing-the-effect)
@@ -150,7 +152,7 @@ A wrong rule makes correct programs give wrong answers. Ling helps in three ways
 
 1. **Types.** Both sides must have the same type. This is always checked.
 2. **Side effects.** If a rule removes, repeats or reorders `$x`, Ling requires `x` to be pure. Without `when pure(x)`, the rule is applied only where `x` happens to be pure.
-3. **Trying it out.** `ling test --rules` runs both sides with many random values and reports any difference:
+3. **Trying it out** *(planned)*. `ling test --rules` runs both sides with many random values and reports any difference:
 
 ```text
 rule `lists` line 3: `average($xs)` => `sum($xs) / length($xs)`
@@ -170,6 +172,8 @@ optimize float_tricks {
 ```
 
 ## Searching for the best version
+
+*This part is planned; it does not work yet.*
 
 Sometimes the best result can only be reached through a step that looks worse. With `strategy: search`, Ling keeps all versions at once (a technique called *equality saturation*) and picks the cheapest at the end:
 
@@ -274,10 +278,8 @@ pipeline {
 $ ling show core main.tiny              # after all your rules
 $ ling show core main.tiny --before     # before them
 $ ling trace main.tiny                  # which rule changed what
-main.tiny:4:12  lists line 2   map(map(names, trim), upper)
-                            => map(names, |x| upper(trim(x)))
-main.tiny:9:3   hoist_length   while i < length(names) { … }
-2 changes, 1 rule never used: lists line 5
+main.tiny:4:12  lists rule 2       map(map(names, trim), upper)  =>  map(names, |x| upper(trim(x)))
+main.tiny:9:3   pass hoist_length  While(…)                      =>  Block(…)
 ```
 
 Test a rule like any other feature:

@@ -1,5 +1,7 @@
 # Types reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Every Core node already has a type rule: `If` needs a yes/no condition, `Call` needs matching arguments, and so on. The `types` block tells Ling which types your language has and how strict it is.
 
 **Contents:** [Defaults](#defaults) · [Modes](#modes) · [Naming types](#naming-types) · [Machine types](#machine-types) · [Writing types in programs](#writing-types-in-programs) · [Conversions](#conversions) · [Generics](#generics) · [Subtypes](#subtypes) · [Interfaces and type classes](#interfaces-traits-and-type-classes) · [Overloading](#operator-overloading) · [Empty values](#empty-values) · [Narrowing](#narrowing) · [Your own kind of type](#your-own-kind-of-type) · [Typing functions](#typing-functions)

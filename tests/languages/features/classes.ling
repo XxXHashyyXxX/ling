@@ -1,0 +1,75 @@
+language Classes
+use "../base.ling"
+extend rule Stmt {
+  Class = "class" name:Name ("extends" parent:Type)? "{" members:Member* "}"
+        => Class(name, members, parents: [parent])
+  Interface = "interface" name:Name "{" members:Signature* "}"          => Interface(name, members)
+  Implement = "implement" what:Type "for" type:Type "{" members:Member* "}"
+            => Implement(what, type, members)
+}
+rule Signature = "fn" name:Name "(" params:Param,* ")" ("->" result:Type)? ";"
+               => Method(name, params, none, result: result)
+replace rule Param = name:Name (":" type:Type)?               => Param(name, type: type)
+rule Type {
+  Named = name:Name                                           => TypeName(name)
+  List  = "[" item:Type "]"                                   => ListType(item)
+}
+rule Member {
+  Field  = name:Name (":" type:Type)? ("=" value:Expr)? ";"   => Field(name, type, default: value)
+  Init   = "init" "(" params:Param,* ")" body:Block           => Constructor(params, body)
+  Method = "fn" name:Name "(" params:Param,* ")" ("->" result:Type)? body:Block   => Method(name, params, body, result: result)
+}
+extend rule Expr {
+  New    = "new" type:Type "(" args:Expr,* ")"                => New(type, args)
+  This   = "this"                                             => Self()
+  Super  = "super"                                            => Super()
+  Get    = object:Expr "." name:Name                          => Get(object, name)
+}
+types { operators { Add: "plus"  Eq: "equals"  Index: "at" } }
+test "classes" {
+  run `
+    class Animal {
+      name: Text;
+      sound = "...";
+      init(name) { this.name = name; }
+      fn speak() { return this.name + " says " + this.sound; }
+      fn twice() { return this.speak() + "! " + this.speak() + "!"; }
+    }
+    class Dog extends Animal {
+      init(name) { super(name); this.sound = "woof"; }
+    }
+    class Puppy extends Dog {
+      init(name) { super(name); }
+      fn speak() { return super.speak() + " (quietly)"; }
+    }
+    let a = new Puppy("Rex");
+    print a.twice();
+    for x in [new Animal("It"), new Dog("Bo"), a] { print x.speak(); }
+  ` prints """
+    Rex says woof (quietly)! Rex says woof (quietly)!
+    It says ...
+    Bo says woof
+    Rex says woof (quietly)
+  """
+}
+test "interfaces" {
+  run `
+    interface Shape { fn area() -> Int; }
+    class Square { side: Int; init(s: Int) { this.side = s; } fn area() -> Int { return this.side * this.side; } }
+    implement Shape for Square { }
+    implement Shape for Int { fn area() -> Int { return this; } }
+    fn show(s: Shape) { print s.area(); }
+    show(new Square(4));
+    show(9);
+  ` prints "16\n9"
+}
+test "operators" {
+  run `
+    class V { x: Int; init(x: Int) { this.x = x; } fn plus(o: V) -> V { return new V(this.x + o.x); } fn equals(o: V) -> Bool { return this.x == o.x; } fn at(i: Int) -> Int { return this.x * i; } }
+    let v = new V(1) + new V(2);
+    print v.x; print v == new V(3); print v != new V(3); print v[10];
+  ` prints "3\ntrue\nfalse\n30"
+}
+test "mistakes" {
+  reject `class A { x: Int; } let a = new A(); print a.y;` with "`y`"
+}

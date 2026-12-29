@@ -1,0 +1,49 @@
+language MiniLisp {
+  files: "*.lisp"
+}
+
+skip space
+skip newline
+skip ";" until newline
+
+token Symbol = (letter | "+" | "-" | "*" | "/" | "<" | ">" | "=" | "?" | "!") (letter | digit | "-" | "+" | "*" | "/" | "<" | ">" | "=" | "?" | "!")*
+
+rule Program = Form*
+rule Form {
+  Define = "(" "define" name:Symbol value:Expr ")"            => Let(name, value)
+  Func   = "(" "define" "(" name:Symbol params:Param* ")" body:Expr+ ")"
+         => Function(name, params, Block(body))
+  Show   = value:Expr                                         => Print(value)
+}
+rule Param = name:Symbol                                      => Param(name)
+
+rule Expr {
+  Int    = value:Integer                                      => IntLit(value)
+  Text   = value:String                                       => TextLit(value)
+  Var    = name:Symbol                                        => Var(name)
+  If     = "(" "if" cond:Expr yes:Expr no:Expr ")"            => If(cond, yes, no)
+  Lambda = "(" "lambda" "(" params:Param* ")" body:Expr+ ")"  => Lambda(params, Block(body))
+  Let    = "(" "let" "(" vars:Binding* ")" body:Expr+ ")"     => Block(vars + body)
+  Apply  = "(" callee:Expr args:Expr* ")"                     => apply(callee, args)
+}
+rule Binding = "(" name:Symbol value:Expr ")"                 => Let(name, value)
+
+fn apply(callee: Node, args: list<Node>) -> Node {
+  match callee {
+    Var("+") => args.fold(IntLit(0), (a, b) => Add(a, b))
+    Var("*") => args.fold(IntLit(1), (a, b) => Mul(a, b))
+    Var("-") => if args.length == 1 { Neg(args[0]) } else { args[1..].fold(args[0], (a, b) => Sub(a, b)) }
+    Var("<") => Lt(args[0], args[1])
+    Var("=") => Eq(args[0], args[1])
+    _        => Call(callee, args)
+  }
+}
+
+behavior {
+  tail_calls: always
+}
+types {
+  mode: dynamic
+}
+
+test files "*.lisp"

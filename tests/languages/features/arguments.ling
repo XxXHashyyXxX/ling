@@ -1,0 +1,17 @@
+language Arguments
+use "../base.ling"
+replace rule Param = name:Name ("=" default:Expr)?            => Param(name, default: default)
+rule Arg {
+  Named = name:Name ":" value:Expr                            => NamedArg(name, value)
+  Plain = value:Expr
+}
+remove Expr.Call
+extend rule Expr {
+  Call = callee:Expr "(" args:Arg,* ")"                       => Call(callee, args)
+}
+test "named and default arguments" {
+  run `fn f(a, b = 10, c = a) { return a * 100 + b * 10 + c; } print f(1); print f(1, c: 2); print f(c: 3, a: 2, b: 1);`
+  prints "201\n202\n213"
+  reject `fn f(a) { return a; } print f(b: 1);` with "`b`"
+  reject `fn f(a) { return a; } print f(1, 2);` with "1"
+}

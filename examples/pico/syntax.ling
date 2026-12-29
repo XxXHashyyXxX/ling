@@ -1,0 +1,96 @@
+rule Program = items:Item*
+
+rule Item {
+  Fn     = "fn" name:Name generics:Generics? "(" params:Param,* ")" ("->" result:Type)? body:Block
+         => Function(name, params, body, result: result, type_params: generics)
+  Struct = "struct" name:Name generics:Generics? "{" fields:list(FieldDecl, ",", trailing: allow) "}"
+         => Struct(name, fields, type_params: generics)
+  Enum   = "enum" name:Name generics:Generics? "{" variants:list(VariantDecl, ",", trailing: allow) "}"
+         => Enum(name, variants, type_params: generics)
+  Impl   = "impl" type:Type "{" members:MethodDecl* "}"
+         => Extend(type, members)
+  Import = "import" "{" names:ImportItem,+ "}" "from" path:String ";"
+         => Import(path, names: names)
+  Extern = "extern" "fn" name:Name "(" params:Param,* ")" "->" result:Type ";"
+         => Extern(name, params, result: result)
+  Public = "pub" item:Item                                     => Export(item)
+}
+
+rule Generics    = "<" items:GenericParam,+ ">"              => items
+rule GenericParam = name:Name                                => TypeParam(name)
+rule Param       = name:Name ":" type:Type                   => Param(name, type: type)
+rule FieldDecl   = name:Name ":" type:Type                   => Field(name, type)
+rule VariantDecl = name:Name ("(" parts:Type,+ ")")?         => Variant(name, parts)
+rule ImportItem  = name:Name                                 => ImportName(name)
+
+rule MethodDecl  = "fn" name:Name "(" "self" ("," params:Param,+)? ")" ("->" result:Type)? body:Block
+                 => Method(name, params, body, result: result)
+
+rule Type {
+  Named    = name:Name                                       => TypeName(name)
+  Applied  = name:Name "<" args:Type,+ ">"                   => AppliedType(TypeName(name), args)
+  List     = "[" item:Type "]"                               => ListType(item)
+  Function = "fn" "(" params:Type,* ")" "->" result:Type     => FunctionType(params, result)
+}
+
+rule Block = "{" body:Stmt* result:Expr? "}"                 => Block(body, result)
+
+rule Stmt {
+  Let    = "let" mutable:"mut"? name:Name (":" type:Type)? "=" value:Expr ";"
+         => Let(name, value, type: type, mutable: mutable)
+  Set    = target:Expr "=" value:Expr ";"                    => Assign(target, value)
+  Add    = target:Expr "+=" value:Expr ";"                   => Update(target, Add, value)
+  While  = "while" cond:Cond body:Block                      => While(cond, body)
+  For    = "for" name:Name "in" source:Cond body:Block       => ForEach(name, source, body)
+  Return = "return" value:Expr? ";"                          => Return(value)
+  Break  = "break" ";"                                       => Break()
+  Do     = value:Expr ";"
+  prefer Flow = value:(Expr.If | Expr.Match)
+}
+
+rule Expr {
+  Int    = value:Integer                                     => IntLit(value)
+  Float  = value:Decimal                                     => FloatLit(value)
+  Text   = value:String                                      => TextLit(value)
+  True   = "true"                                            => BoolLit(true)
+  False  = "false"                                           => BoolLit(false)
+  Self   = "self"                                            => Self()
+  Var    = name:Name                                         => Var(name)
+  List   = "[" items:list(Expr, ",", trailing: allow) "]"    => ListLit(items)
+  Record = type:Name "{" fields:Init,* "}"                   => RecordLit(TypeName(type), fields)
+  Get    = object:Expr "." name:Name                         => Get(object, name)
+  Index  = object:Expr "[" index:Expr "]"                    => Index(object, index)
+  Call   = callee:Expr "(" args:Expr,* ")"                   => Call(callee, args)
+  Lambda = "|" params:LambdaParam,* "|" body:Expr            => Lambda(params, body)
+  If     = "if" cond:Cond then:Block ("else" otherwise:(Block | Expr.If))?
+         => If(cond, then, otherwise)
+  Match  = "match" value:Cond "{" arms:list(Arm, ",", trailing: allow) "}"
+         => Match(value, arms)
+  Braces = body:Block
+  Group  = "(" inner:Expr ")"                                => inner
+
+  operators {
+    left    "||"
+    left    "&&"
+    none    "==", "!=", "<", "<=", ">", ">="
+    none    ".." => Range
+    left    "+", "-"
+    left    "*", "/", "%"
+    prefix  "-", "!"
+    postfix "?" => Propagate
+  }
+}
+
+rule Init        = name:Name ":" value:Expr                  => FieldInit(name, value)
+rule LambdaParam = name:Name (":" type:Type)?                => Param(name, type: type)
+rule Cond        = value:(Expr without Expr.Record)
+
+rule Arm = pattern:Pattern ("if" guard:Expr)? "=>" body:Expr => Arm(pattern, body, guard: guard)
+
+rule Pattern {
+  Any     = "_"                                              => AnyPattern()
+  Number  = value:Integer                                    => ValuePattern(IntLit(value))
+  Text    = value:String                                     => ValuePattern(TextLit(value))
+  Bind    = name:Name                                        => BindPattern(name)
+  Variant = name:Name "(" parts:Pattern,+ ")"                => VariantPattern(name, parts)
+}

@@ -1,0 +1,9 @@
+Error: `port` is set twice
+   ╭─[twice.conf:4:1]
+ 2 │ port = 8080
+   │ ──┬─
+   │   ╰─── first here
+ 4 │ port = 8081
+   │ ──┬─
+   │   ╰─── here
+───╯

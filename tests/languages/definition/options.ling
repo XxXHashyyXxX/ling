@@ -1,0 +1,20 @@
+language Options
+use "../base.ling"
+option release: bool = false        "make the program fast; skip overflow checks"
+option std: "11" | "17" = "17"      "the language version"
+option define: list<text> = []      "define a macro"
+extend rule Stmt {
+  Defer = "defer" body:Stmt when setting("std") == "17"       => Defer(body)
+}
+extend rule Expr { Defined = "defined" name:Name => BoolLit(name.text in setting("define")) }
+behavior {
+  overflow: if release { wrap } else { trap }
+}
+explain "E1" """
+  What this message means.
+"""
+test "defaults" {
+  run `print 9223372036854775807 + 1;` stops with "too large"
+  accept `defer print 1;`
+  run `print defined A;` prints "false"
+}

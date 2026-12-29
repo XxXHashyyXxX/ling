@@ -1,0 +1,79 @@
+extend rule Expr {
+  Retry = "retry" times:Expr body:Block                      => Retry(times, body)
+}
+
+construct Retry(times: Node, body: Node) {
+  type {
+    check(times, i64)
+    let t = infer(body)
+    if not (t is AppliedType(TypeName("Result"), _)) {
+      fail "`retry` needs a block that gives a Result, but this gives {t}" at body
+        help "wrap the last value in Ok(…)"
+    }
+    if constant(times) is some(n) and n < 1 {
+      fail "`retry` must try at least once" at times
+    }
+    t
+  }
+  lower {
+    let left   = fresh("left")
+    let result = fresh("result")
+    Block([
+      Let(left, times),
+      Let(result, body),
+      While(And(Gt(Var(left), IntLit(1)), Not(TypeTest(Var(result), variant("Ok")))), Seq([
+        Update(Var(left), Sub, IntLit(1)),
+        Assign(Var(result), body.copy()),
+      ])),
+    ], Var(result))
+  }
+}
+
+check ignored_result(s: Stmt.Do) {
+  if type_of(s.value) is AppliedType(TypeName("Result"), _) {
+    warn "this may fail, and the error is ignored" at s.value
+      help "add `?` to pass the error on, or use `match`"
+  }
+}
+
+check type_names(s: Struct) {
+  let first = s.name.text.chars()[0]
+  if first != first.upper() {
+    warn "names of types start with a capital" at s.name
+      fix s.name with first.upper() + s.name.text.chars()[1..].join("")
+  }
+}
+
+optimize lists {
+  stage: early
+
+  `map(map($xs, $f), $g)`          => `map($xs, |x| $g($f(x)))`                     when pure(f) and pure(g)
+  `filter(filter($xs, $p), $q)`    => `filter($xs, |x| $p(x) && $q(x))`             when pure(p) and pure(q)
+  `length(map($xs, $f))`           => `length($xs)`                                 when pure(f)
+}
+
+test "structs and methods" {
+  run `
+    struct Point { x: Int, y: Int }
+    impl Point { fn sum(self) -> Int { self.x + self.y } }
+    fn main() { print(Point { x: 3, y: 4 }.sum()); }
+  ` prints "7"
+}
+
+test "match must be complete" {
+  reject `
+    enum Light { Red, Green }
+    fn go(l: Light) -> Bool { match l { Green => true } }
+    fn main() { }
+  ` with "missing: Red"
+}
+
+test "retry" {
+  reject `fn main() { retry 3 { 5 }; }` with "needs a block that gives a Result"
+}
+
+test "maps are joined" {
+  optimize Expr`map(map(a, f), g)` into Expr`map(a, |x| g(f(x)))`
+}
+
+test files "*.pico"

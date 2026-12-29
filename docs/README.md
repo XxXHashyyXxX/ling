@@ -1,6 +1,6 @@
 # Ling documentation
 
-> Ling is at the design stage. These pages describe the intended behavior and serve as the specification for the implementation.
+> These pages describe the whole design. Not all of it is built: [what works today](status.md) says which parts are, and `ling` tells you when you use one that is not.
 
 ## Learn
 
@@ -41,7 +41,9 @@
 
 ## Design
 
-[Design notes](design.md): why Ling is the way it is, what is undecided, and the order of work.
+[What works today](status.md): what is built and what is not.
+
+[Design notes](design.md): why Ling is the way it is, how the code is organized, and what is undecided.
 
 ## Find it by question
 

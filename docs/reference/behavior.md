@@ -1,5 +1,7 @@
 # Behavior reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 The `behavior` block sets how programs behave while they run: memory, errors, evaluation order, number overflow, threads. Each setting has a safe default, so a first language does not need this block.
 
 ```ling
@@ -211,7 +213,7 @@ rule Expr {
 }
 ```
 
-`division: truncate` makes `-7 / 2` equal `-3`; `floor` makes it `-4`. `float_math: fast` allows reordering of float operations, which can change the last digits of results.
+`division: truncate` makes `-7 / 2` equal `-3`; `floor` makes it `-4`. The operator `%` follows: with `floor`, `-7 % 3` is `2` and not `-1`. `float_math: fast` allows reordering of float operations, which can change the last digits of results.
 
 ## Equality and truthiness
 

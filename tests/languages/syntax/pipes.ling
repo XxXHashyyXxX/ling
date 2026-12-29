@@ -1,0 +1,34 @@
+language Pipes
+use "../base.ling"
+extend rule Expr {
+  Lambda1 = param:Name "=>" body:Expr                         => Lambda([Param(param)], body)
+  LambdaN = "(" params:Param,* ")" "=>" body:(Block | Expr)   => Lambda(params, body)
+  Choose = cond:Expr "?" yes:Expr ":" no:Expr                 => If(cond, yes, no)
+  If     = "if" cond:Expr "then" yes:Expr "else" no:Expr      => If(cond, yes, no)
+}
+fn pipe(value: Node, step: Node) -> Node {
+  match step {
+    Call(f, args) => Call(f, [value] + args)
+    f             => Call(f, [value])
+  }
+}
+extend operators Expr {
+  before "==": left "|>" => pipe
+  before "==": right Choose
+}
+test "pipes and short functions" {
+  run `
+    let limit = 2;
+    print ["a", "bcd", "ef"] |> filter(s => s != "ef") |> map(upper);
+    print [1, 2, 3] |> filter(x => x >= limit) |> length;
+    print fold([1, 2, 3], 10, (a, b) => { return a + b; });
+    print 1 < 2 ? "yes" : "no";
+    print if 1 > 2 then 1 else 5 > 4 ? 2 : 3;
+  ` prints """
+    ["A", "BCD"]
+    2
+    16
+    yes
+    2
+  """
+}

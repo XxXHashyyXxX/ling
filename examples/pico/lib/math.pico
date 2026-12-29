@@ -1,0 +1,9 @@
+pub extern fn sqrt(x: Float) -> Float;
+pub extern fn sin(x: Float) -> Float;
+
+pub fn largest(xs: [Float]) -> Option<Float> {
+  if length(xs) == 0 { return None; }
+  let mut best = xs[0];
+  for x in xs { if x > best { best = x; } }
+  Some(best)
+}

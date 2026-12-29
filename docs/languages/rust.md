@@ -1,5 +1,7 @@
 # Guide: Rust
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 Rust's grammar is regular, and its ideas are close to Ling's Core. The interesting parts are ownership, traits and macros, all of which are settings.
 
 ## Settings

@@ -1,0 +1,57 @@
+language Errors
+use "../base.ling"
+behavior { errors: exceptions }
+rule Handler = "catch" name:Name (":" type:Type)? body:Block => Catch(body, name: name, type: type)
+extend rule Stmt {
+  Try   = "try" body:Block handlers:Handler* ("finally" last:Block)?  => Try(body, handlers, finally: last)
+  Throw = "throw" value:Expr? ";"                              => Throw(value)
+  Class = "class" name:Name ("extends" parent:Type)? "{" members:Member* "}"
+        => Class(name, members, parents: [parent])
+  Interface = "interface" name:Name "{" members:Signature* "}"          => Interface(name, members)
+  Implement = "implement" what:Type "for" type:Type "{" members:Member* "}"
+            => Implement(what, type, members)
+}
+rule Signature = "fn" name:Name "(" params:Param,* ")" ("->" result:Type)? ";"
+               => Method(name, params, none, result: result)
+replace rule Param = name:Name (":" type:Type)?               => Param(name, type: type)
+rule Type {
+  Named = name:Name                                           => TypeName(name)
+  List  = "[" item:Type "]"                                   => ListType(item)
+}
+rule Member {
+  Field  = name:Name (":" type:Type)? ("=" value:Expr)? ";"   => Field(name, type, default: value)
+  Init   = "init" "(" params:Param,* ")" body:Block           => Constructor(params, body)
+  Method = "fn" name:Name "(" params:Param,* ")" ("->" result:Type)? body:Block   => Method(name, params, body, result: result)
+}
+extend rule Expr {
+  New    = "new" type:Type "(" args:Expr,* ")"                => New(type, args)
+  This   = "this"                                             => Self()
+  Super  = "super"                                            => Super()
+  Get    = object:Expr "." name:Name                          => Get(object, name)
+}
+test "classes of errors" {
+  run `
+    class Problem { text: Text; init(text: Text) { this.text = text; } fn about() { return "problem: " + this.text; } }
+    class Missing extends Problem { init(what: Text) { super(what + " is missing"); } }
+    fn find(n) { if n == 0 { throw new Missing("zero"); } if n < 0 { throw new Problem("negative"); } return n; }
+    fn try_it(n) {
+      try { print find(n); return "fine"; }
+      catch m: Missing { print "M " + m.about(); }
+      catch p: Problem { print "P " + p.about(); throw; }
+      finally { print "done"; }
+      return "handled";
+    }
+    print try_it(1); print try_it(0);
+    try { try_it(-1); } catch p: Problem { print "again " + p.text; }
+  ` prints """
+    1
+    done
+    fine
+    M problem: zero is missing
+    done
+    handled
+    P problem: negative
+    done
+    again negative
+  """
+}

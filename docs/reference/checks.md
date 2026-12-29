@@ -1,5 +1,7 @@
 # Checks reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Names, types, missing match cases, unreachable code, missing returns and ownership are checked for you. A `check` adds a rule of your own, and an `analysis` works out facts that depend on the order in which code runs.
 
 ## Checks

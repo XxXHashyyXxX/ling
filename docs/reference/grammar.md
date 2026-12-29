@@ -1,5 +1,7 @@
 # Grammar reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 The grammar describes what programs in your language look like. From it, Ling makes the lexer, the parser, the syntax tree, error recovery, syntax highlighting and a formatter.
 
 **Contents:** [Rules](#rules) · [Pattern pieces](#pattern-pieces) · [Labels](#labels-name-the-parts) · [Tokens](#tokens) · [Whitespace and comments](#whitespace-and-comments) · [Keywords](#keywords) · [Operators](#operators) · [Tight rules](#tight-rules) · [Rules with parameters](#rules-with-parameters) · [Conditions](#conditions-with-when) · [Restrictions](#restrictions-with-without) · [Ambiguity](#ambiguity) · [Error messages](#better-syntax-errors) · [Recovery](#error-recovery) · [What the parser can handle](#what-the-parser-can-handle)

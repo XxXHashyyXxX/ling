@@ -2,10 +2,16 @@
 
 **A programming language for making programming languages.**
 
-You describe what your language looks like and what each piece means. Ling gives you the rest: a parser, error messages, type checking, an optimizing compiler that produces native programs through LLVM, a formatter, a debugger connection and editor support.
+You describe what your language looks like and what each piece means. Ling gives you the rest: a parser, error messages, type checking, tests, an interactive mode and an optimizing compiler that produces native programs through LLVM.
 
 > ### Project status
-> **Design stage.** This repository contains the design and its documentation. The compiler has not been written yet, so nothing below can be run today. Outputs, messages and time estimates show what Ling is being designed to do. See [design notes](docs/design.md) for the reasons, the open questions and the plan.
+> **First version.** Both tutorials, the cookbook languages and everything on this page that is not marked *(planned)* work and are tested, on Linux. The design goes further than the implementation: there is no formatter, editor support or debugger connection yet, and no ownership, async or laziness. [What works today](docs/status.md) has the full list, and `ling` tells you when a definition uses something that is missing.
+
+```console
+$ cargo install --path .        # needs LLVM 23; see "Getting started"
+$ ling new tiny && cd tiny
+$ ling run examples/hello.tiny
+```
 
 ## A complete language
 
@@ -84,9 +90,9 @@ Compilers for different languages mostly do the same things. Ling knows about 20
 |---|---|
 | the grammar | lexing, parsing, error recovery, syntax trees |
 | what each piece means | name lookup, type checking and inference, code generation |
-| settings, where the defaults do not fit | garbage collection, reference counting or ownership; exceptions; async; generics |
+| settings, where the defaults do not fit | garbage collection, exceptions, generics; *(planned)* reference counting, ownership, async |
 | optimizations only you can know | all the usual ones |
-| | formatter, language server, debugger information, interactive mode |
+| | interactive mode, tests, a stand-alone compiler; *(planned)* formatter, language server, debugger information |
 
 ## A short tour
 
@@ -97,13 +103,13 @@ The big decisions are a word each:
 ```ling
 types {
   mode: inferred          // static, inferred, gradual or dynamic
-  generics: specialize    // specialize, templates, erase, dictionary or keep
+  generics: specialize    // (planned) templates, erase, dictionary, keep
 }
 behavior {
-  memory: gc              // gc, counted, owned (with borrow checking), manual or arena
+  memory: gc              // (planned) counted, owned with borrow checking, manual, arena
   errors: exceptions      // traps, results or exceptions
-  evaluation: strict      // strict or lazy
-  overflow: grow          // trap, wrap, saturate, grow or undefined
+  evaluation: strict      // (planned) lazy
+  overflow: trap          // trap, wrap, saturate or undefined; (planned) grow
 }
 layout {
   style: indent           // free, lines, semicolons, indent or offside
@@ -136,7 +142,7 @@ optimize lists {
 }
 ```
 
-`ling test --rules` tries both sides of each rule with random values, to find rules that change results.
+`ling trace` shows which rule changed what. *(Planned:)* `ling test --rules` tries both sides of each rule with random values, to find rules that change results.
 
 → [Optimizations](docs/reference/optimizations.md)
 
@@ -206,7 +212,7 @@ test "precedence" {
 
 ## Can it make a real language?
 
-The design is worked out against eight existing languages, chosen because each one is difficult in a different way:
+A language of your own: yes, see the [second tutorial](docs/learn/bigger-language.md) and [`examples/`](examples). For existing languages, the design is worked out against eight of them, chosen because each one is difficult in a different way. **These guides are ahead of the implementation**; [status](docs/status.md#what-that-means-for-the-language-guides) says how far each one gets today.
 
 | Guide | The difficult part | In Ling |
 |---|---|---|
@@ -230,6 +236,7 @@ The design is worked out against eight existing languages, chosen because each o
 3. [Your first language](docs/learn/first-language.md): the one-hour tutorial, for beginners
 4. [A bigger language](docs/learn/bigger-language.md): types, enums, matching, modules
 5. [Cookbook](docs/learn/cookbook.md): short recipes and five tiny languages
+6. [What works today](docs/status.md): and what does not yet
 
 **Look up**
 
@@ -242,4 +249,6 @@ The design is worked out against eight existing languages, chosen because each o
 | | [Behavior](docs/reference/behavior.md) | | [Backend](docs/reference/backend.md) |
 | | [Helper code](docs/reference/helpers.md) | | |
 
-**Understand**: [Design notes](docs/design.md) · [All documentation](docs/README.md)
+**Try**: [`examples/`](examples) has ten small languages, each with programs and tests.
+
+**Understand**: [What works today](docs/status.md) · [Design notes](docs/design.md) · [All documentation](docs/README.md)

@@ -1,0 +1,24 @@
+language Numbers
+use "../base.ling"
+types {
+  type Int = i32
+  type Byte = u8
+  type Float = f64
+  type Single = f32
+  type Bool = bool
+  type Text = text
+  literal integer: Int
+  literal decimal: Float
+  convert Int -> Float: implicit
+}
+behavior { overflow: wrap  division: floor }
+extend rule Expr {
+  Real = value:Decimal => FloatLit(value)
+  Cast = value:Expr "as" type:Type => Cast(value, type)
+}
+rule Type = name:Name => TypeName(name)
+test "small numbers" {
+  run `print 2147483647 + 1; print 300 as Byte; print (200 as Byte) + (100 as Byte);` prints "-2147483648\n44\n44"
+  run `print -7 / 2; print -7 % 3; print 7 / 2;` prints "-4\n2\n3"
+  run `print 1 + 0.5; print 3.9 as Int; print 0.1 as Single;` prints "1.5\n3\n0.1"
+}

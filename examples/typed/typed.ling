@@ -1,0 +1,109 @@
+// A language in which functions say which types they take, with structs, enums and matching.
+language Typed
+
+types {
+  mode: static
+  type Int   = i64
+  type Float = f64
+  type Bool  = bool
+  type Text  = text
+}
+behavior { entry: "main" }
+names { unused: warn }
+
+rule Program = Item*
+
+rule Item {
+  Fn     = "fn" name:Name "(" params:Param,* ")" ("->" result:Type)? body:Block
+         => Function(name, params, body, result: result)
+  Struct = "struct" name:Name "{" fields:list(FieldDecl, ",", trailing: allow) "}"      => Struct(name, fields)
+  Enum   = "enum" name:Name "{" variants:list(VariantDecl, ",", trailing: allow) "}"    => Enum(name, variants)
+}
+
+rule Param       = name:Name ":" type:Type                       => Param(name, type: type)
+rule FieldDecl   = name:Name ":" type:Type                       => Field(name, type)
+rule VariantDecl = name:Name ("(" parts:Type,+ ")")?             => Variant(name, parts)
+
+rule Type {
+  Named = name:Name                                              => TypeName(name)
+  List  = "[" item:Type "]"                                      => ListType(item)
+}
+
+rule Block = "{" body:Stmt* result:Expr? "}"                     => Block(body, result)
+
+rule Stmt {
+  Let    = "let" name:Name (":" type:Type)? "=" value:Expr ";"   => Let(name, value, type: type)
+  Set    = target:Expr "=" value:Expr ";"                        => Assign(target, value)
+  While  = "while" cond:Cond body:Block                          => While(cond, body)
+  For    = "for" name:Name "in" source:Cond body:Block           => ForEach(name, source, body)
+  Return = "return" value:Expr? ";"                              => Return(value)
+  Do     = value:Expr ";"
+  prefer Flow = value:(Expr.If | Expr.Match)
+}
+
+rule Expr {
+  Int    = value:Integer                                         => IntLit(value)
+  Float  = value:Decimal                                         => FloatLit(value)
+  Text   = value:String                                          => TextLit(value)
+  True   = "true"                                                => BoolLit(true)
+  False  = "false"                                               => BoolLit(false)
+  Var    = name:Name                                             => Var(name)
+  List   = "[" items:Expr,* "]"                                  => ListLit(items)
+  Record = type:Name "{" fields:Init,* "}"                       => RecordLit(TypeName(type), fields)
+  Get    = object:Expr "." name:Name                             => Get(object, name)
+  Index  = object:Expr "[" index:Expr "]"                        => Index(object, index)
+  Call   = callee:Expr "(" args:Expr,* ")"                       => Call(callee, args)
+  If     = "if" cond:Cond then:Block ("else" otherwise:(Block | Expr.If))?
+         => If(cond, then, otherwise)
+  Match  = "match" value:Cond "{" arms:list(Arm, ",", trailing: allow) "}"
+         => Match(value, arms)
+  Group  = "(" inner:Expr ")"                                    => inner
+
+  operators {
+    left    "||"
+    left    "&&"
+    none    "==", "!=", "<", "<=", ">", ">="
+    left    "+", "-"
+    left    "*", "/", "%"
+    prefix  "-", "!"
+  }
+}
+
+rule Init = name:Name ":" value:Expr                             => FieldInit(name, value)
+rule Cond = value:(Expr without Expr.Record)
+rule Arm  = pattern:Pattern "=>" body:Expr                       => Arm(pattern, body)
+
+rule Pattern {
+  Any     = "_"                                                  => AnyPattern()
+  Number  = value:Integer                                        => ValuePattern(IntLit(value))
+  Bind    = name:Name                                            => BindPattern(name)
+  Variant = name:Name "(" parts:Pattern,+ ")"                    => VariantPattern(name, parts)
+}
+
+library {
+  fn print(value: T)              = Print(value)
+  fn length(xs: list<T>) -> Int   = Length(xs)
+}
+
+test "structs" {
+  run `
+    struct Point { x: Int, y: Int }
+    fn main() { let p = Point { x: 3, y: 4 }; print(p.x * p.y); print(p); }
+  ` prints """
+    12
+    Point { x: 3, y: 4 }
+  """
+}
+
+test "types are checked" {
+  reject `fn double(n: Int) -> Int { n * 2 }  fn main() { print(double("a")); }` with "Text"
+  reject `fn main() { let n: Int = 1.5; print(n); }` with "Float"
+}
+
+test "a match covers every case" {
+  reject `
+    enum Light { Red, Green }
+    fn go(l: Light) -> Bool { match l { Green => true } }
+    fn main() { print(go(Red)); }
+  ` with "missing: Red"
+}

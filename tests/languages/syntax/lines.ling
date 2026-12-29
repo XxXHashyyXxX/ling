@@ -1,0 +1,35 @@
+language Lines
+layout { style: lines }
+rule Program = Stmt*
+rule Stmt {
+  Let   = "let" name:Name "=" value:Expr end       => Let(name, value)
+  Print = "print" value:Expr end                   => Print(value)
+  If    = "if" cond:Expr body:Block end            => If(cond, body)
+}
+rule Block = "{" body:Stmt* "}"                    => Block(body)
+rule Expr {
+  Int  = value:Integer                             => IntLit(value)
+  Var  = name:Name                                 => Var(name)
+  Call = callee:Expr "(" args:Expr,* ")"           => Call(callee, args)
+  Group = "(" inner:Expr ")"                       => inner
+  operators { left "<" left "+", "-" left "*" prefix "-" }
+}
+library { fn twice(n: Int) -> Int = Add(n, n) }
+test "a line is a statement" {
+  run """
+    let a = 1
+    let b = a +
+      2
+    print twice(
+      b
+    )
+    if a < b { print a }
+    print b
+      * 2
+  """ prints """
+    6
+    1
+    6
+  """
+  reject "let a = 1 let b = 2" with "expected"
+}

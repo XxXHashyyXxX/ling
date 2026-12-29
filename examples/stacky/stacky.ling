@@ -1,0 +1,33 @@
+language Stacky
+
+rule Program = words:Word*                                    => run(words)
+rule Word {
+  Number = value:Integer
+  Plus   = "+"
+  Times  = "*"
+  Dup    = "dup"
+  Swap   = "swap"
+  Show   = "."
+}
+
+fn run(words: list<Node>) -> Node {
+  var stack = []
+  var code  = []
+  for w in words {
+    let needed = match w { Word.Number => 0, Word.Dup => 1, Word.Show => 1, _ => 2 }
+    if stack.length < needed {
+      fail "`{w.source}` needs {needed} values, but the stack has {stack.length}" at w
+    }
+    match w {
+      Word.Number => stack.push(IntLit(w.value))
+      Word.Plus   => { let b = stack.pop(); let a = stack.pop(); stack.push(Add(a, b)) }
+      Word.Times  => { let b = stack.pop(); let a = stack.pop(); stack.push(Mul(a, b)) }
+      Word.Dup    => { let v = fresh("v"); code.push(Let(v, stack.pop())); stack.push(Var(v)); stack.push(Var(v)) }
+      Word.Swap   => { let b = stack.pop(); let a = stack.pop(); stack.push(b); stack.push(a) }
+      Word.Show   => code.push(Print(stack.pop()))
+    }
+  }
+  Seq(code)
+}
+
+test files "*.stacky"

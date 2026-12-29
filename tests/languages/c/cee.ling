@@ -1,0 +1,110 @@
+// A small part of C: pointers, structs, arrays and numbers of fixed size.
+language Cee
+
+types {
+  mode: static
+  type int    = i32
+  type long   = i64
+  type char   = u8
+  type double = f64
+  type string = cstring
+  literal integer: int
+  literal decimal: double
+  convert int -> long: implicit
+  convert char -> int: implicit
+  convert int -> double: implicit
+}
+behavior { overflow: undefined  overflow(unsigned): wrap  truthiness: c  uninitialized: zero  entry: "main" }
+
+rule Program = Item*
+rule Item {
+  Struct = "struct" name:Name "{" fields:FieldDecl* "}" ";"       => Struct(name, fields)
+  Fn     = result:Type name:Name "(" params:Param,* ")" body:Block => Function(name, params, body, result: result)
+  Global = Stmt.Var
+}
+rule FieldDecl = type:Type name:Name ";"                          => Field(name, type)
+rule Param     = type:Type name:Name                              => Param(name, type: type)
+rule Type {
+  Void   = "void"                                                 => UnitType()
+  Struct = "struct" name:Name                                     => TypeName(name)
+  Ptr    = item:Type "*"                                          => PointerType(item)
+  Named  = name:("int" | "long" | "char" | "double" | "string")   => TypeName(name)
+}
+rule Block = "{" body:Stmt* "}"                                   => Block(body)
+rule Stmt {
+  Var    = type:Type name:Name ("=" value:Expr)? ";"              => Let(name, value, type: type)
+  Array  = type:Type name:Name "[" size:Integer "]" ";"           => Let(name, type: ArrayType(type, size))
+  If     = "if" "(" cond:Expr ")" then:Stmt ("else" otherwise:Stmt)? => If(cond, then, otherwise)
+  While  = "while" "(" cond:Expr ")" body:Stmt                    => While(cond, body)
+  For    = "for" "(" init:Stmt cond:Expr ";" step:Expr ")" body:Stmt => Block([init, While(cond, body, step: step)])
+  Return = "return" value:Expr? ";"                               => Return(value)
+  Break  = "break" ";"                                            => Break()
+  Do     = value:Expr ";"
+  Nested = body:Block
+}
+rule Expr {
+  Int    = value:Integer                                          => IntLit(value)
+  Real   = value:Decimal                                          => FloatLit(value)
+  Text   = value:String                                           => Cast(TextLit(value), cstring)
+  Char   = value:Char                                             => Cast(CharLit(value), u8)
+  Null   = "NULL"                                                 => Nil()
+  Var    = name:Name                                              => Var(name)
+  Sizeof = "sizeof" "(" type:Type ")"                             => Cast(SizeOf(type), i32)
+  Cast   = "(" type:Type ")" value:Expr                           => Cast(value, type)
+  Call   = callee:Expr "(" args:Expr,* ")"                        => Call(callee, args)
+  Index  = object:Expr "[" index:Expr "]"                         => Index(object, index)
+  Dot    = object:Expr "." name:Name                              => Get(object, name)
+  Arrow  = object:Expr "->" name:Name                             => Get(Deref(object), name)
+  PostInc = target:Expr "++"                                      => Update(target, Add, IntLit(1), result: old)
+  Group  = "(" inner:Expr ")"                                     => inner
+  operators {
+    right   "=", "+=", "-="
+    left    "||"
+    left    "&&"
+    left    "=="  , "!="
+    left    "<", ">", "<=", ">="
+    left    "+", "-"
+    left    "*", "/", "%"
+    prefix  "!", "-", "*" => Deref, "&" => AddressOf, Cast
+  }
+}
+library {
+  extern fn printf(format: cstring, ...) -> i32
+  extern fn malloc(size: i64) -> ptr<u8>
+  extern fn free(p: ptr<u8>)
+}
+test "pointers and structs" {
+  run `
+    struct Node { int value; struct Node* next; };
+    void swap(int* a, int* b) { int t = *a; *a = *b; *b = t; }
+    int sum(struct Node* n) { int s = 0; while (n != NULL) { s = s + n->value; n = n->next; } return s; }
+    int length(string s) { int n = 0; char* p = (char*)s; while (*p) { p = p + 1; n++; } return n; }
+    int counter = 5;
+    int main() {
+      int x = 1; int y = 2;
+      swap(&x, &y);
+      printf("%d %d\n", x, y);
+      struct Node a; struct Node b;
+      a.value = 10; b.value = 32; a.next = &b;
+      a.next->value += 1;
+      printf("%d\n", sum(&a));
+      int xs[5];
+      for (int i = 0; i < 5; i++) xs[i] = i * i;
+      int* p = &xs[1];
+      printf("%d %d %d\n", p[2], *(p + 1), length("hello"));
+      struct Node* heap = (struct Node*)malloc((long)sizeof(struct Node));
+      heap->value = counter++; heap->next = NULL;
+      printf("%d %d %.2f\n", sum(heap), counter, (double)7 / 2);
+      if (!heap->next && 1) printf("%s\n", "end");
+      free((char*)heap);
+      return 0;
+    }
+  ` prints """
+    2 1
+    43
+    9 4 5
+    5 6 3.50
+    end
+  """
+}
+test "types are checked" { reject `int main() { int x = 1; return *x; }` with "not a pointer" }

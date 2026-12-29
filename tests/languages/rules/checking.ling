@@ -1,0 +1,46 @@
+language Checking
+use "../base.ling"
+extend rule Stmt { Declare = "var" name:Name ":" type:Type ";" => Let(name, type: type)  Const = "const" name:Name "=" value:Expr ";" => Const(name, value) }
+rule Type = name:Name => TypeName(name)
+check no_empty_loops(loop: While) {
+  if loop.body.is_empty() {
+    warn "this loop does nothing" at loop
+      help "remove it, or put something in its body"
+  }
+}
+check constant_names(c: Const) {
+  if c.name.text != c.name.text.upper() {
+    warn "constants are written in capitals" at c.name
+      fix c.name with c.name.text.upper()
+  }
+}
+check shadowed(loop: ForEach) {
+  code: "W012"
+  if scope_of(loop).lookup(loop.name) is some(outer) {
+    warn "`{loop.name}` hides another variable" at loop.name
+      note "the other one is declared here" at outer
+  }
+}
+analysis given(f: Function) {
+  direction: forward
+  start:     f.params.map(p => p.name).to_set()
+  join:      (a, b) => a.intersect(b)
+  at Let(name, value) => if value == none { state } else { state.add(name) }
+  at Assign(Var(name), _) => state.add(name)
+}
+check definite(f: Function) {
+  let known = given(f)
+  for use in f.find(Var) {
+    if use.name.declaration is Let and not known.before(use).contains(use.name) {
+      fail "`{use.name}` may not have been given" at use
+    }
+  }
+}
+test "checks" {
+  warns `while true { }` with "this loop does nothing"
+  warns `const size = 3; print size;` with "write `SIZE`"
+}
+test "analysis" {
+  reject `fn f(ready) { var size: Int; if ready { size = 10; } return size; } print f(true);` with "`size` may not have"
+  accept `fn f(ready) { var size: Int; if ready { size = 10; } else { size = 2; } return size; } print f(true);`
+}

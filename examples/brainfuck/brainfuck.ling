@@ -1,0 +1,44 @@
+language Brainfuck {
+  files: "*.bf"
+}
+
+skip any except "+" | "-" | "<" | ">" | "." | "," | "[" | "]"
+
+rule Program = code:Op*                                       => Block([setup()] + code)
+rule Op {
+  Right = ">"                                                 => Update(pointer(), Add, IntLit(1))
+  Left  = "<"                                                 => Update(pointer(), Sub, IntLit(1))
+  Up    = "+"                                                 => Assign(cell(), Add(cell(), IntLit(1, type: u8), overflow: wrap))
+  Down  = "-"                                                 => Assign(cell(), Sub(cell(), IntLit(1, type: u8), overflow: wrap))
+  Out   = "."                                                 => Call(Var("putchar"), [cell()])
+  In    = ","                                                 => Assign(cell(), Call(Var("getchar"), []))
+  Loop  = "[" body:Op* "]"                                    => While(Ne(cell(), IntLit(0, type: u8)), Block(body))
+}
+
+fn setup() -> Node = Seq([
+  global("tape", ArrayType(TypeName("Byte"), 30_000)),
+  global("p", TypeName("Int")),
+])
+fn global(id: text, type: Type) -> Node = Let(name(id), type: type, scope: module)
+fn pointer() -> Node = Var("p")
+fn cell() -> Node    = Index(Var("tape"), Var("p"))
+
+types {
+  type Byte = u8
+  type Int  = i64
+}
+behavior {
+  uninitialized: zero
+}
+library {
+  extern fn putchar(c: u8) -> c_int
+  fn getchar() -> u8 = Cast(Call(Var("read_byte"), []), u8)
+  extern fn read_byte() -> c_int = "getchar"
+}
+
+optimize loops {
+  // [-] sets a cell to zero
+  `[-]` => Assign(cell(), IntLit(0, type: u8))
+}
+
+test files "*.bf"

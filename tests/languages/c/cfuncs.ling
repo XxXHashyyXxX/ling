@@ -1,0 +1,8 @@
+language Cfuncs
+use "../base.ling"
+library {
+  extern fn cos(x: Float) -> Float
+  extern fn labs(x: Int) -> Int
+}
+extend rule Expr { Real = value:Decimal => FloatLit(value) }
+test "C functions" { run `print cos(0.0); print labs(-4);` prints "1.0\n4" }

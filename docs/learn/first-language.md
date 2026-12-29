@@ -235,14 +235,13 @@ Local variables, recursion and the order of declarations all work. Ling has also
 ```text
 Error: expected Int, but this is Bool
    ╭─[test.tiny:6:11]
- 1 │ fn fib(n) {
-   │        ┬
-   │        ╰── `n` is an Int, because it is compared with 2
  6 │ print fib(1 == 1);
    │           ───┬──
    │              ╰── this is Bool
 ───╯
 ```
+
+`fib` takes an `Int` because it compares `n` with 2. You did not have to say so.
 
 ## Step 6: Text and lists
 
@@ -383,7 +382,7 @@ The rules are written in Tiny. `$xs` stands for any expression.
 ```console
 $ echo 'print length(reverse([1, 2, 3]));' > test.tiny
 $ ling trace test.tiny
-test.tiny:1:7  lists line 2   length(reverse([1, 2, 3]))  =>  length([1, 2, 3])
+test.tiny:1:7  lists rule 2  length(reverse([1, 2, 3]))  =>  length([1, 2, 3])
 ```
 
 ## Step 10: Share it
@@ -396,14 +395,9 @@ $ ./test
 3
 ```
 
-`tiny` is a complete compiler in one file. It also has a formatter (`tiny fmt`), an interactive mode (`tiny repl`) and support for editors:
+`tiny` is a complete compiler in one file. Whoever you give it to can write Tiny programs without having Ling. It also has an interactive mode: try `./tiny repl`.
 
-```console
-$ ling editor vscode
-Wrote tiny-vscode/. Install it with: code --install-extension tiny-vscode/tiny.vsix
-```
-
-You now have colors, error messages while typing, completion, and "go to definition" for a language that did not exist an hour ago.
+Support for editors and a formatter are [planned](../status.md#not-yet).
 
 ## The complete language
 

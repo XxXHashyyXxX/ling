@@ -1,5 +1,7 @@
 # Guide: Python
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 Python's grammar is easy with [`layout: indent`](../reference/layout.md#indent-blocks-by-indentation). The work is in its many special methods, and in the size of its library.
 
 ## Settings

@@ -1,5 +1,7 @@
 # Helper code reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Most of a Ling file is declarations. When you need a calculation, for a condition, a construct, a check or a pass, you write *helper code*. It runs inside the compiler, not in the programs being compiled.
 
 It is a small language on purpose. If you have used Python, JavaScript, Rust or Kotlin, you can read it already.

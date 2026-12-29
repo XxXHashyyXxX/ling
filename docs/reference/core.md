@@ -1,5 +1,7 @@
 # Core reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Core is the set of building blocks that Ling already understands. A grammar case says what it means by naming a Core node after `=>`:
 
 ```ling

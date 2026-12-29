@@ -1,0 +1,29 @@
+language Chaining
+use "../base.ling"
+extend rule Stmt { Struct = "struct" name:Name "{" fields:FieldDecl,* "}" => Struct(name, fields) }
+rule FieldDecl = name:Name ":" type:Type                      => Field(name, type)
+rule Type { Maybe = item:Type "?" => OptionType(item)   Named = name:Name => TypeName(name) }
+extend rule Expr {
+  Nil     = "nil"                                             => Nil()
+  Record  = type:Name "{" fields:Init,* "}"                   => RecordLit(TypeName(type), fields)
+  Get     = object:Expr "." name:Name                         => Get(object, name)
+  GetSafe = object:Expr "?." name:Name                        => GetSafe(object, name)
+}
+rule Init = name:Name ":" value:Expr                          => FieldInit(name, value)
+extend operators Expr {
+  before "==": right "??" => Coalesce
+}
+test "values that can be missing" {
+  run `
+    struct Address { city: Text }
+    struct Person { name: Text, home: Address? }
+    let a = Person { name: "Ada", home: Address { city: "London" } };
+    let b = Person { name: "Bob", home: nil };
+    print a.home?.city ?? "nowhere"; print b.home?.city ?? "nowhere"; print b;
+  ` prints """
+    London
+    nowhere
+    Person { name: "Bob", home: None }
+  """
+  reject `struct A { x: Int } struct P { a: A? } let p = P { a: nil }; print p.a.x;` with "x"
+}

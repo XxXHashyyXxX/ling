@@ -1,5 +1,7 @@
 # Guide: C++
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 C++ is the largest language in these guides. Ling removes much of the work (parsing, overloading, templates, exceptions and class layout are settings or short definitions), but the language has a very large number of rules. Expect a pleasant dialect in weeks, and full C++ in years.
 
 The definition builds on [C](c.md):

@@ -1,5 +1,7 @@
 # Language guides
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 These guides show how existing languages map onto Ling. Each one covers the parts that are known to be hard, with the Ling code for them, and says plainly what is left over.
 
 The guides show the instructive code, not complete definitions. Small rules and helper functions that are used but not shown, such as `path_type` in the Rust guide, are a few lines of ordinary code.

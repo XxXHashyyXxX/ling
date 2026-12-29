@@ -1,0 +1,26 @@
+// Texts. A language gets this with `include std.runtime.text`.
+language Std
+
+library {
+  fn upper(t: text) -> text = Intrinsic("ling.text_upper", [t], text)
+  fn lower(t: text) -> text = Intrinsic("ling.text_lower", [t], text)
+  fn trim(t: text) -> text = Intrinsic("ling.text_trim", [t], text)
+  fn split(t: text, separator: text) -> list<text> = Intrinsic("ling.text_split", [t, separator], ListType(text))
+  fn join(xs: list<text>, separator: text) -> text = Intrinsic("ling.text_join", [xs, separator], text)
+  fn replace(t: text, old: text, new: text) -> text = Intrinsic("ling.text_replace", [t, old, new], text)
+  fn starts_with(t: text, start: text) -> bool = Intrinsic("ling.text_starts", [t, start], bool)
+  fn ends_with(t: text, end: text) -> bool = Intrinsic("ling.text_ends", [t, end], bool)
+  fn to_text(x: T) -> text = Intrinsic("ling.to_text", [x], text)
+  fn to_int(t: text) -> option<i64> = Intrinsic("ling.text_to_int", [t], OptionType(i64))
+  fn parse_int(t: text) -> result<i64, text> = std_parse(t, "ling.text_to_int", i64, "a whole number")
+  fn parse_float(t: text) -> result<f64, text> = std_parse(t, "ling.text_to_float", f64, "a number")
+  fn to_float(t: text) -> option<f64> = Intrinsic("ling.text_to_float", [t], OptionType(f64))
+}
+
+fn std_parse(t: Node, how: text, type: Type, what: text) -> Node {
+  let n = fresh("n")
+  Match(Intrinsic(how, [t], OptionType(type)), [
+    Arm(VariantPattern("Some", [BindPattern(n)]), Call(Var("Ok"), [Var(n)])),
+    Arm(AnyPattern(), Call(Var("Err"), [Interpolate([TextLit("this is not {what}: "), t])])),
+  ])
+}

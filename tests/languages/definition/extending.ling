@@ -1,0 +1,16 @@
+language Extending extends "../../../examples/tiny/tiny.ling"
+
+types { mode: inferred }
+rule Type = name:Name                         => TypeName(name)
+extend rule Expr {
+  Cast = value:Expr "as" type:Type            => Cast(value, type)
+}
+replace Stmt.Let = "var" name:Name ":" type:Type "=" value:Expr ";"   => Let(name, value, type: type)
+remove Stmt.Unless
+remove Stmt.Repeat        // it is written with the old `let`
+remove tests
+
+test "extended" {
+  run `var a: Int = 3; print (a as Float) + (1 as Float); fn f(x) { return x; } print f(a); print a;` prints "4.0\n3\n3"
+  reject `unless true { }` with "expected"
+}

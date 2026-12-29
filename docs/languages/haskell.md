@@ -1,5 +1,7 @@
 # Guide: Haskell
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 Haskell looks very different from the other languages here, but it is a good fit: its own compiler also translates everything to a small core language. The difficult parts are layout, laziness and type classes, and each is one setting. `do`, `where`, guards and list comprehensions are translations of a few lines.
 
 ## Settings

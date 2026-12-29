@@ -1,5 +1,7 @@
 # Language files reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 A language definition is one or more `.ling` files. This page covers their overall structure.
 
 ## The header

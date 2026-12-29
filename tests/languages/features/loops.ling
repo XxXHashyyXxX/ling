@@ -1,0 +1,49 @@
+language Loops
+use "../base.ling"
+remove Stmt.For
+extend rule Stmt {
+  ForIn    = "for" name:Name "in" source:Expr body:Block
+           => ForEach(name, source, body)
+  ForCount = "for" name:Name "=" from:Expr "to" to:Expr ("step" step:Expr)? body:Block
+           => ForEach(name, Range(from, to, inclusive: true, step: step), body)
+  ForC     = "for" "(" init:Stmt cond:Expr ";" step:Expr ")" body:Block
+           => Block([init, While(cond, body, step: step)])
+  Switch = "switch" value:Expr "{" cases:SwitchCase* "}"      => Switch(value, cases)
+  Break = "break" ";"                                         => Break()
+  Continue = "continue" ";"                                   => Continue()
+  SetMany = targets:list(Expr, ",", min: 2) "=" values:list(Expr, ",", min: 2) ";"
+          => AssignMany(targets, values)
+  Defer = "defer" body:Stmt                                   => Defer(body)
+}
+extend rule Expr {
+  operators { right "+=" => add_to }
+}
+fn add_to(a: Node, b: Node) -> Node = Update(a, Add, b)
+rule SwitchCase {
+  Case = "case" values:Expr,+ ":" body:Stmt*                  => Case(values, Seq(body))
+  Else = "default" ":" body:Stmt*                             => Default(Seq(body))
+}
+construct AssignMany(targets: list<Node>, values: list<Node>) {
+  lower {
+    if targets.length != values.length {
+      fail "{targets.length} variables, but {values.length} values" at targets[0]
+    }
+    let saved = values.map(v => once(v))
+    Seq(targets.zip(saved).map((t, v) => Assign(t, v)))
+  }
+}
+test "loops" {
+  run `for i = 1 to 10 step 3 { print i; }` prints "1\n4\n7\n10"
+  run `for i = 3 to 1 step -1 { print i; }` prints "3\n2\n1"
+  run `for (let i = 0; i < 6; i += 1) { if i == 1 { continue; } if i == 4 { break; } print i; }` prints "0\n2\n3"
+}
+test "switch" {
+  run `for i in [1, 2, 3, 4] { switch i { case 1: print "one"; case 2, 3: print "few"; default: print "many"; } }` prints "one\nfew\nfew\nmany"
+}
+test "several values" {
+  run `let a = 1; let b = 2; a, b = b, a; print a; print b;` prints "2\n1"
+  reject `let a = 1; let b = 2; a, b = 1, 2, 3;` with "2 variables, but 3 values"
+}
+test "defer" {
+  run `fn f() { defer print "last"; defer print "second"; print "first"; return 7; } print f();` prints "first\nsecond\nlast\n7"
+}

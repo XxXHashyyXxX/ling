@@ -1,5 +1,7 @@
 # Diagnostics reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Compilers built with Ling explain mistakes well from the start: every Core node has its own messages, and all messages show the source code. This page explains how to write your own and how to change the built-in ones.
 
 ## Reporting a problem

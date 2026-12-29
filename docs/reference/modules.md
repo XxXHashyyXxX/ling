@@ -1,5 +1,7 @@
 # Modules and libraries reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 This page covers how *programs* written in your language are split into files, and how you provide them with a standard library. To split a *Ling* definition into files, see [language files](language-files.md).
 
 ## Imports

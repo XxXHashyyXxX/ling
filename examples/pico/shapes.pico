@@ -1,0 +1,35 @@
+import { sqrt } from "math";
+
+struct Point { x: Float, y: Float }
+
+enum Shape {
+  Circle(Point, Float),
+  Polygon([Point]),
+}
+
+impl Point {
+  fn distance(self, other: Point) -> Float {
+    let dx = self.x - other.x;
+    let dy = self.y - other.y;
+    sqrt(dx * dx + dy * dy)
+  }
+}
+
+fn outline(shape: Shape) -> Float {
+  match shape {
+    Circle(_, r) => 2.0 * 3.14159 * r,
+    Polygon(points) => {
+      let mut total = 0.0;
+      for i in 0..length(points) {
+        total += points[i].distance(points[(i + 1) % length(points)]);
+      }
+      total
+    },
+  }
+}
+
+fn main() {
+  let square = Polygon([Point { x: 0.0, y: 0.0 }, Point { x: 2.0, y: 0.0 },
+                        Point { x: 2.0, y: 2.0 }, Point { x: 0.0, y: 2.0 }]);
+  print(outline(square));      // 8.0
+}

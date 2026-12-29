@@ -65,9 +65,9 @@ The dependencies in `Cargo.toml` match the design:
 | `clap` | the `ling` command and the compilers it builds |
 | `unicode-normalization` | comparing names in NFC |
 
-Probably needed later: a crate for the Unicode identifier tables, one for incremental computation, and one for the language server protocol.
+Added for the implementation: `unicode-ident`, which knows which characters can be part of a name, and `cc`, which compiles the runtime library when Ling is built. An editor server will need a crate for the language server protocol, and probably one for incremental computation.
 
-A compiler that `ling build` makes can be the Ling program itself with the checked definition attached. That avoids generating and compiling Rust code, and works on machines without Rust. Generated parsers could follow as an optimization.
+A compiler that `ling build` makes is the Ling program itself with the files of the definition attached. That avoids generating and compiling Rust code, and works on machines without Rust. Generated parsers could follow as an optimization.
 
 ## Open questions
 
@@ -92,7 +92,36 @@ These need a decision before or during the implementation.
 | "Any language" is misunderstood as "every detail" | *What is left* in every guide |
 | The documentation promises too much | this page, and the status note at the top of the README |
 
-## A possible order of work
+## How the code is organized
+
+```text
+src/
+  main.rs             the start
+  cli/                the commands: run, build, new, trace, …
+    lint.rs             ling check
+    show.rs             ling show
+    testing.rs          ling test
+  driver.rs           connects all the steps below
+  definition/         reads .ling files: their contents (ast), the reader, the settings (conf)
+  syntax/             the grammar of a language, and the parser that follows it; layouts; syntax errors
+  meaning/            from syntax to Core nodes: helper code, quotes, constructs (interp), the table of Core nodes (core)
+  typing/             names and types: declarations (decl), expressions (infer), questions about types (check)
+  optimize/           rules, passes and checks (opt), analyses (flow)
+  codegen/            LLVM IR (ir); running in memory, object files and linking (backend)
+  diag.rs             messages and source positions
+library/std/        the library for languages, written in Ling
+runtime/            the C code that is linked into every program: garbage collector, texts, lists, maps, dynamic values
+examples/           ten small languages, each with programs and tests
+tests/
+  languages.rs        runs everything below, and the examples
+  languages/          test languages, grouped by what they test
+```
+
+Two decisions made along the way: LLVM IR is written as text and then read by LLVM, which keeps the generator easy to follow and lets `ling show llvm` show exactly what was produced. When a language has rewrite rules, a program is checked twice: first as it was written, for the messages, and again after the rules, for the machine code.
+
+## The order of work
+
+Milestones 1 to 5 and 7 are done, 6 without formatter and language server, and the pointers of 8. [What works today](status.md) has the details.
 
 Each milestone is useful alone. The page in brackets is its specification.
 

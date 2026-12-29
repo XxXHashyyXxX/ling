@@ -1,5 +1,7 @@
 # Backend reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Ling translates Core to LLVM IR, and LLVM makes machine code. This page is for choosing targets and for reaching LLVM directly. Many languages need nothing from it.
 
 ## The path of a program

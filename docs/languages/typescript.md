@@ -1,5 +1,7 @@
 # Guide: TypeScript
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 TypeScript is JavaScript with a type system, and that is how it is defined here. The syntax takes a day. The type system is one of the most capable in everyday use, and takes the rest of the time.
 
 ## Settings

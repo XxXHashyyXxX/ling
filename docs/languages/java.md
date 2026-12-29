@@ -1,5 +1,7 @@
 # Guide: Java
 
+> This guide shows how the language fits the design. It is ahead of the implementation; see [how far this version gets](../status.md#what-that-means-for-the-language-guides).
+
 Java's syntax is close to C, its semantics are strict and well specified, and nearly all of it is in Core. The compiler you get makes native programs through LLVM. It does **not** make or load `.class` files.
 
 ## Settings

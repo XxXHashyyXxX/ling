@@ -1,0 +1,21 @@
+language Generics
+use "../base.ling"
+remove Stmt.Fn
+extend rule Stmt {
+  Fn = "fn" name:Name ("<" generics:Generic,+ ">")? "(" params:Param,* ")" ("->" result:Type)? body:Block
+     => Function(name, params, body, type_params: generics, result: result)
+}
+rule Generic = name:Name (":" bound:Type)?                    => TypeParam(name, bounds: [bound])
+replace rule Param = name:Name (":" type:Type)?               => Param(name, type: type)
+rule Type {
+  Named = name:Name                                           => TypeName(name)
+  List  = "[" item:Type "]"                                   => ListType(item)
+}
+test "generic functions" {
+  run `
+    fn first<T>(xs: [T]) -> T { return xs[0]; }
+    fn same(x) { return x; }
+    fn pair<A, B>(a: A, b: B) { print a; print b; }
+    print first([3, 4]); print first(["a"]); print same(1); print same("b"); pair(1, "x");
+  ` prints "3\na\n1\nb\n1\nx"
+}

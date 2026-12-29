@@ -1,0 +1,14 @@
+def primes(limit):
+    found = []
+    n = 2
+    while n < limit:
+        prime = True
+        for p in found:
+            if n % p == 0:
+                prime = False
+        if prime:
+            append(found, n)
+        n = n + 1
+    return found
+
+print primes(50)

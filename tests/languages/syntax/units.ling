@@ -1,0 +1,10 @@
+language Units
+use "../base.ling"
+extend rule Expr {
+  Duration = value:Integer ~ unit:("ms" | "s" | "min")
+           => IntLit(value * milliseconds(unit))
+}
+fn milliseconds(unit: text) -> int {
+  match unit { "ms" => 1, "s" => 1000, "min" => 60_000, _ => fail "unknown unit {unit}" }
+}
+test "units" { run `print 5s + 200ms + 1min; print 7;` prints "65200\n7" }

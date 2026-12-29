@@ -1,5 +1,7 @@
 # Layout reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Layout decides whether line breaks and indentation mean anything. Without a `layout` block they do not: programs are free-form, as in C, Java and Rust.
 
 ```ling

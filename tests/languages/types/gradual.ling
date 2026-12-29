@@ -1,0 +1,16 @@
+language Gradual
+use "../base.ling"
+types { mode: gradual }
+behavior { errors: exceptions  truthiness: javascript }
+replace rule Param = name:Name (":" type:Type)? => Param(name, type: type)
+rule Type = name:Name => TypeName(name)
+extend rule Expr { Obj = "{" items:Pair,* "}" => ObjectLit(items)  Get = object:Expr "." name:Name => Get(object, name) }
+rule Pair = name:Name ":" value:Expr => FieldInit(name, value)
+test "types where they are written" {
+  run `fn f(x: Int, y) { return x + 1; } print f(2, "a"); print f(2, 3);` prints "3\n3"
+  reject `fn f(x: Int) { return x; } f("a");` with "expected Int"
+  run `fn g(y) { fn h(x: Int) { return x; } return h(y); } print g("a");` stops with "whole number"
+}
+test "objects" {
+  run `let o = {a: 1, b: {c: "x"}}; o.a = o.a + 1; print o.a; print o.b.c; if 0 { print "no"; } else { print "zero is false"; }` prints "2\nx\nzero is false"
+}

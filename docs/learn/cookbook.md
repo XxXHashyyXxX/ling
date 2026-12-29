@@ -98,7 +98,7 @@ types {
 }
 ```
 
-Calls with all arguments are compiled as normal calls.
+Calls with all arguments are compiled as normal calls. *(Planned:)* `curry` does not work yet; without it, `max 3 4` calls the result of `max 3`.
 
 ### Pipes
 
@@ -173,6 +173,8 @@ construct AssignMany(targets: list<Node>, values: list<Node>) {
 All values are calculated before the first assignment, so swapping works.
 
 ### Closing things automatically
+
+*Planned; this does not work yet.* `Defer` does.
 
 ```ling
 rule Stmt {
@@ -331,6 +333,8 @@ rule Stmt {
 
 ### Generators
 
+*Planned; this does not work yet.*
+
 ```ling
 rule Stmt {
   Fn    = "fn" generator:"*"? name:Name "(" params:Param,* ")" body:Block
@@ -345,6 +349,8 @@ for x in count(3) { print x; }
 ```
 
 ### Async and await
+
+*Planned; this does not work yet.*
 
 ```ling
 behavior {
@@ -363,6 +369,8 @@ library {
 ```
 
 ### Whole numbers without a limit
+
+*Planned; this does not work yet.*
 
 ```ling
 behavior {

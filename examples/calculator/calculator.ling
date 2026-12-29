@@ -1,0 +1,38 @@
+language Calculator
+
+rule Program = Line*
+
+rule Line {
+  Set  = name:Name "=" value:Expr ";"      => Let(name, value)
+  Show = value:Expr ";"                    => Print(value)
+}
+
+rule Expr {
+  Number  = value:Integer                  => FloatLit(value)
+  Decimal = value:Decimal                  => FloatLit(value)
+  Var     = name:Name                      => Var(name)
+  Root    = "sqrt" "(" value:Expr ")"      => Call(Var("sqrt"), [value])
+  Group   = "(" inner:Expr ")"             => inner
+
+  operators {
+    left   "+", "-"
+    left   "*", "/"
+    prefix "-"
+    right  "^" => Pow
+  }
+}
+
+names { redeclare: allow }
+
+library { include std.runtime.math }
+
+test "precedence" {
+  run `1 + 2 * 3;`   prints "7.0"
+  run `2 ^ 3 ^ 2;`   prints "512.0"
+  run `-2 ^ 2;`      prints "-4.0"
+}
+
+test "names" {
+  run `side = 3; sqrt(side * side + 4 * 4);` prints "5.0"
+  reject `size;` with "there is no `size` here"
+}

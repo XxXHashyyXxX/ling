@@ -1,0 +1,19 @@
+language Template
+use "../base.ling"
+remove Expr.Text
+extend rule Expr {
+  Template = parts:Template
+}
+tight rule Template = "\"" parts:TemplatePart* "\""     => Interpolate(parts)
+tight rule TemplatePart {
+  Hole = "{" value:Expr "}"                             => value
+  Text = text:TemplateText                              => TextLit(text)
+}
+token TemplateText = (("\\" any) | (any except "\"" | "{"))+     as text(escapes: c)
+test "values in texts" {
+  run """
+    let name = "Ada"; let age = 36;
+    print "Hello {name}, you are {age + 1}!";
+    print "a { "b {1 + 1}" }\tc";
+  """ prints "Hello Ada, you are 37!\na b 2\tc"
+}

@@ -1,0 +1,40 @@
+types {
+  mode: static
+  type Int   = i64
+  type Float = f64
+  type Bool  = bool
+  type Text  = text
+  type Option<T>    = option<T>
+  type Result<T, E> = result<T, E>
+  literal integer: Int
+  literal decimal: Float
+}
+
+names {
+  variables: after
+  functions: anywhere
+  shadowing: allow
+  unused: warn
+}
+
+behavior {
+  entry: "main"
+  memory: gc
+  errors: results
+  overflow: trap
+}
+
+modules {
+  style: files
+  search: ".", "lib"
+}
+
+library {
+  include std.runtime.text
+  prelude "lib/prelude.pico"
+  module "math" = "lib/math.pico"
+
+  fn print(value: T)              = Print(value)
+  fn length(xs: list<T>) -> Int   = Length(xs)
+  fn push(xs: list<T>, x: T)      = Append(xs, x)
+}

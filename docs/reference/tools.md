@@ -1,5 +1,7 @@
 # Tools reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 There are two commands to know: `ling`, which works on your language definition, and the compiler you build with it, which in these examples is called `tiny`.
 
 ## The `ling` command
@@ -7,17 +9,17 @@ There are two commands to know: `ling`, which works on your language definition,
 | Command | Does |
 |---|---|
 | `ling new NAME` | creates a folder with a small working language |
-| `ling check` | looks for mistakes in the definition; `--deep` searches harder for ambiguity, `--stats` reports on the parser |
+| `ling check` | looks for mistakes in the definition; *(planned)* `--deep` searches harder for ambiguity, `--stats` reports on the parser |
 | `ling run FILE` | compiles a program in your language and runs it |
 | `ling repl` | lets you type programs line by line |
 | `ling test` | runs the [tests](testing.md) |
 | `ling build` | builds a stand-alone compiler for your language |
 | `ling show STAGE FILE` | shows what a program looks like at some stage |
 | `ling trace FILE` | shows which optimizations were applied |
-| `ling explain CODE` | explains a message from Ling; `--list` lists built-in messages |
-| `ling fmt` | formats your `.ling` files |
-| `ling editor` | creates an editor extension for your language |
-| `ling doc` | creates a reference manual from your grammar and comments |
+| `ling explain CODE` | prints an `explain` text of the language; without a code, lists them |
+| `ling fmt` | *(planned)* formats your `.ling` files |
+| `ling editor` | *(planned)* creates an editor extension for your language |
+| `ling doc` | *(planned)* creates a reference manual from your grammar and comments |
 
 `ling` uses the `.ling` file with a `language` header in the current folder. Use `--language path/to/file.ling` for another.
 
@@ -26,12 +28,12 @@ There are two commands to know: `ling`, which works on your language definition,
 ```console
 $ ling new tiny
 Created tiny/
-  tiny.ling           the language
-  examples/hello.tiny a program
+  tiny.ling            the language
+  examples/hello.tiny  a program
 $ ling new snake --from indent
 ```
 
-Starting points for `--from`: `tiny` (default), `calculator`, `typed`, `objects`, `functional`, `indent`, `dynamic`.
+Starting points for `--from`: `tiny` (default), `calculator`, `typed`, `indent`, `dynamic`.
 
 ### `ling show`
 
@@ -62,7 +64,7 @@ $ ling show core sum.tiny
 Print(Add(IntLit(1), Mul(IntLit(2), IntLit(3))))
 ```
 
-`ling show tree --live` opens a view that changes while you type.
+*(Planned:)* `ling show tree --live` opens a view that changes while you type.
 
 ## The compiler you build
 
@@ -73,36 +75,38 @@ $ ./tiny run hello.tiny
 Hello!
 ```
 
-`tiny` is one file. People who use your language do not need Ling. To make programs, they need a linker, which most systems have; on other systems `tiny` uses the one it includes.
+`tiny` is one file. People who use your language do not need Ling. To make programs, they need a linker, which comes with any C compiler.
 
 | Command | Does |
 |---|---|
 | `tiny run FILE` | compiles in memory and runs |
 | `tiny build FILE -o OUT` | makes an executable |
 | `tiny check FILE` | reports mistakes only |
-| `tiny fmt FILE` | formats |
+| `tiny fmt FILE` | *(planned)* formats |
 | `tiny repl` | interactive use |
-| `tiny lsp` | runs the language server for editors |
+| `tiny lsp` | *(planned)* runs the language server for editors |
 | `tiny explain CODE` | explains an error |
 
 Options that every compiler has:
 
 | Option | Meaning |
 |---|---|
-| `-O0` … `-O3`, `-Os` | how much to optimize; `run` uses `-O0`, `build` uses `-O2` |
-| `--debug` | adds information for debuggers |
-| `--target TRIPLE` | builds for another system |
-| `--library`, `--object` | makes a library or an object file |
+| `-O0` … `-O3`, `-Os` | how much to optimize; the default is `-O2` |
+| `--debug` | *(planned)* adds information for debuggers |
+| `--target TRIPLE` | builds for another system; so far only together with `--object` or `--emit` |
+| `--object` | makes an object file; *(planned)* `--library` |
 | `--emit llvm`, `--emit asm` | writes the intermediate stage |
-| `--whole-program` | optimizes all files together |
-| `--sanitize` | adds checks for memory errors and data races |
+| `--whole-program` | *(planned)* optimizes all files together |
+| `--sanitize` | *(planned)* adds checks for memory errors and data races |
 | `--messages json`, `--messages short` | other message formats |
 | `--allow CODE`, `--deny CODE` | turns a warning off, or into an error |
-| `--fix` | applies suggested fixes |
+| `--fix` | *(planned)* applies suggested fixes |
 
 Add your own with [`option`](language-files.md#compiler-options).
 
 ## Editor support
+
+*This part is planned; it does not work yet.*
 
 `ling editor vscode` creates an extension that uses `tiny lsp`. `ling editor` also knows `neovim`, `helix`, `zed`, `emacs` and `sublime`. These work without any setup:
 
@@ -129,6 +133,8 @@ editor {
 
 ## Formatter
 
+*This part is planned; it does not work yet.*
+
 `tiny fmt` puts programs in a standard form. It keeps comments, and never changes what a program means. The defaults are based on your grammar: a rule with `{`, a list and `}` puts each item on its own line, commas are followed by a space, operators have spaces around them.
 
 ```ling
@@ -146,6 +152,8 @@ format {
 
 ## Debugging programs
 
+*This part is planned; it does not work yet.*
+
 With `--debug`, programs work in `lldb` and `gdb`. You can stop at lines of your language, step, and look at variables by their own names and types. Code made by a quote or construct is shown as the syntax it came from.
 
 ```ling
@@ -156,6 +164,16 @@ target {
 
 ## Interactive use
 
-`tiny repl` and `ling repl` keep declarations between lines and print the value of expressions. `:type expression`, `:tree expression`, `:core expression` and `:load file` work in both. In `ling repl`, changes to the `.ling` file are picked up straight away.
+`tiny repl` and `ling repl` keep what you have typed and show what each new line prints. A line with an open bracket waits for the rest.
+
+| Command | Does |
+|---|---|
+| `:tree CODE` | shows how the code is read |
+| `:core CODE` | shows what it means |
+| `:load FILE` | adds a file |
+| `:clear` | forgets everything |
+| `:quit` | leaves |
+
+Behind the scenes, everything you typed is compiled and run again for each line, and only the new output is shown. That is fast enough for small experiments, but a line that takes long, or that changes a file, does so every time.
 
 **Next:** [Backend](backend.md)

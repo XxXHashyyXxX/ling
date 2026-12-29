@@ -1,0 +1,14 @@
+Ok(36)
+Err("an age cannot be negative")
+Err("this is not a whole number: old")
+[3, 5, 7]
+3
+[5, 7]
+Some(5.5)
+Ok(3)
+Err("odd")
+Ok(3)
+10
+7
+Error while running: index 7 is outside a list of 3 items
+  at tour.pico:30:9

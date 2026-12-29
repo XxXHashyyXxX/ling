@@ -1,5 +1,7 @@
 # Syntax summary
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 All of Ling's syntax on one page.
 
 ## Names

@@ -1,5 +1,7 @@
 # Names reference
 
+> This page describes the whole design. [What works today](../status.md) lists the parts that are not built yet.
+
 Ling connects each use of a name to its declaration. The Core nodes that declare something (`Let`, `Function`, `Param`, `Class`, `Import` and others) already know their scopes, so most languages need nothing from this page.
 
 The `names` block changes the rules:
